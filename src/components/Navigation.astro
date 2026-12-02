@@ -1,0 +1,251 @@
+---
+/**
+ * Navigation component for sidebar
+ * Features animated hover effects and active state indicator
+ * Matches the legacy Gatsby/Obsidian Seal theme
+ * A section with sub-items (Projects) opens them while the visitor is in it,
+ * worked out at build time from the page's path, so it needs no JavaScript.
+ */
+import { projects } from "../data/projects";
+import { hasJobSearch } from "../data/jobSearch";
+import { JOB_TRACKER_PAGE } from "../data/jobTrackerPage";
+
+const pathname = new URL(Astro.request.url).pathname;
+
+const isActive = (path: string) => {
+    if (path === "/") {
+        return pathname === path;
+    }
+    return pathname === path || pathname.startsWith(`${path}/`);
+};
+
+interface NavItem {
+    path: string;
+    label: string;
+    icon: string;
+    subItems?: { path: string; label: string }[];
+}
+
+const navItems: NavItem[] = [
+    { path: "/", label: "Home", icon: "⌂" },
+    { path: "/services", label: "Services", icon: "⚡" },
+    { path: "/initiative-playbook", label: "Playbook", icon: "◇" },
+    {
+        path: "/projects",
+        label: "Projects",
+        icon: "▦",
+        subItems: projects.map(project => ({ path: project.href, label: project.name })),
+    },
+    { path: "/blog", label: "Blog", icon: "✎" },
+    // The job tracker page is built only while its data file exists, so its menu item is too
+    ...(hasJobSearch()
+        ? [{ path: `/${JOB_TRACKER_PAGE.slug}`, label: JOB_TRACKER_PAGE.title, icon: "◔" }]
+        : []),
+];
+
+// A sub-item's page sits inside its section, wherever its address is
+const inSubItem = (item: NavItem) => item.subItems?.some(sub => isActive(sub.path)) ?? false;
+const isOpen = (item: NavItem) => isActive(item.path) || inSubItem(item);
+// A section shows its sub-items only while the visitor is in it
+const openSubItems = (item: NavItem) => (isOpen(item) ? (item.subItems ?? []) : []);
+const isOwnPage = (path: string) => pathname === path || pathname === `${path}/`;
+// A section is the page only at its own address; anywhere else inside it
+// (a sub-item's page, say) it is only "current"
+const ariaCurrent = (item: NavItem) => {
+    if (!item.subItems) return isActive(item.path) ? "page" : undefined;
+    if (isOwnPage(item.path)) return "page";
+    return isOpen(item) ? "true" : undefined;
+};
+---
+
+<nav class="nav" role="navigation" aria-label="Main navigation">
+    <ul class="nav-list">
+        {navItems.map(item => (
+            <li class="nav-item">
+                <a
+                    href={item.path}
+                    class={`nav-link ${isOpen(item) ? "active" : ""}`}
+                    aria-current={ariaCurrent(item)}
+                >
+                    <span class="nav-icon" aria-hidden="true">{item.icon}</span>
+                    {item.label}
+                </a>
+                {openSubItems(item).length > 0 && (
+                    <ul class="nav-sublist">
+                        {openSubItems(item).map(sub => (
+                            <li>
+                                <a
+                                    href={sub.path}
+                                    class={`nav-sublink ${isActive(sub.path) ? "active" : ""}`}
+                                    aria-current={isActive(sub.path) ? "page" : undefined}
+                                >
+                                    {sub.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </li>
+        ))}
+    </ul>
+</nav>
+
+<!-- Social Links (Sidebar Footer) -->
+<div class="social">
+    <a 
+        href="https://linkedin.com/in/daowolf" 
+        class="social-link" 
+        target="_blank" 
+        rel="noopener noreferrer" 
+        aria-label="LinkedIn Profile"
+        title="Connect on LinkedIn"
+    >
+        in
+    </a>
+    <a 
+        href="/blog" 
+        class="social-link" 
+        aria-label="Blog"
+        title="Blog"
+    >
+        ✉
+    </a>
+</div>
+
+<style>
+    /* Navigation Section */
+    .nav {
+        padding: 1.5rem;
+        flex: 1;
+    }
+
+    .nav-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .nav-item {
+        margin-bottom: 0.5rem;
+    }
+
+    .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: 500;
+        border-radius: 12px;
+        transition: var(--transition-normal);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .nav-link::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 0;
+        background: var(--accent-gradient);
+        opacity: 0.1;
+        transition: var(--transition-normal);
+    }
+
+    .nav-link:hover {
+        color: var(--text-primary);
+        transform: translateX(8px);
+    }
+
+    .nav-link:hover::before {
+        width: 100%;
+    }
+
+    .nav-link.active {
+        color: var(--text-accent);
+        background: var(--accent-glow-subtle);
+    }
+
+    .nav-link.active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 4px;
+        height: 60%;
+        background: var(--accent-gradient);
+        border-radius: 0 4px 4px 0;
+    }
+
+    .nav-icon {
+        font-size: 1.25rem;
+        width: 1.5rem;
+        text-align: center;
+    }
+
+    /* Sub-items: a line under the section's icon, labels lined up with its label */
+    .nav-sublist {
+        list-style: none;
+        margin: 0.25rem 0 0 2rem;
+        padding: 0;
+        border-left: 1px solid var(--border-color);
+    }
+
+    .nav-sublink {
+        display: block;
+        padding: 0.6rem 1rem 0.6rem 1.75rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 0.95rem;
+        line-height: 1.4;
+        border-radius: 0 10px 10px 0;
+        transition: var(--transition-normal);
+    }
+
+    .nav-sublink:hover {
+        color: var(--text-primary);
+        background: var(--accent-glow-subtle);
+    }
+
+    .nav-sublink.active {
+        color: var(--text-accent);
+        box-shadow: inset 2px 0 0 var(--accent-primary);
+    }
+
+    /* Social Links Section */
+    .social {
+        padding: 1.5rem;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: auto;
+    }
+
+    .social-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--bg-tertiary);
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 1.25rem;
+        transition: var(--transition-normal);
+        border: 1px solid var(--border-color);
+    }
+
+    .social-link:hover {
+        background: var(--accent-primary);
+        color: var(--bg-primary);
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px var(--accent-glow);
+    }
+</style>

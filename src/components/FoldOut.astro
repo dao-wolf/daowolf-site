@@ -1,0 +1,135 @@
+---
+/**
+ * A fold-out for a blog post, closed by default. Two forms with the same look:
+ *
+ *  - Block (the default): a <details> with a summary, for a longer block such as "Every stage in detail". It
+ *    works without JavaScript, and a picture inside it, with loading="lazy", is fetched only once it is opened,
+ *    where the browser allows.
+ *  - Panel (`id` and `panel`): a paragraph that a <FoldTrigger for={id}> phrase, placed inside a sentence, folds
+ *    out. Used from an .mdx post. It needs the script in FoldTrigger.astro; without JavaScript it simply shows,
+ *    and on paper it prints.
+ *
+ *   <FoldOut title="Every stage in detail"> ... </FoldOut>
+ *   Text that ends with <FoldTrigger for="why">a phrase</FoldTrigger>.
+ *   <FoldOut panel id="why" title="A stand-in question?"> ... </FoldOut>
+ */
+interface Props {
+  title: string
+  /** Panel form: the id the trigger points at */
+  id?: string
+  panel?: boolean
+}
+
+const { title, id, panel = false } = Astro.props
+if (panel && !id) throw new Error(`FoldOut panel "${title}" needs an id for its trigger`)
+---
+
+{
+  panel ? (
+    <div class="fold-out fold-out-panel" id={id} role="region" aria-labelledby={`${id}-title`} hidden>
+      <div class="fold-out-title" id={`${id}-title`}>{title}</div>
+      <div class="fold-out-body">
+        <slot />
+      </div>
+    </div>
+    <noscript>
+      <style is:inline>
+        .fold-out-panel[hidden] {
+          display: block;
+        }
+      </style>
+    </noscript>
+  ) : (
+    <details class="fold-out">
+      <summary class="fold-out-title">{title}</summary>
+      <div class="fold-out-body">
+        <slot />
+      </div>
+    </details>
+  )
+}
+
+<style>
+  .fold-out {
+    margin: 1.5rem 0;
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--accent-secondary);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+  }
+
+  .fold-out-title {
+    margin: 0;
+    padding: 0.85rem 1.1rem;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* The panel's title is a div, not a p: the post's own paragraph rules would add a margin under it. */
+  .fold-out-panel > .fold-out-title {
+    padding-bottom: 0.4rem;
+  }
+
+  summary.fold-out-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    box-sizing: border-box;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary.fold-out-title::-webkit-details-marker {
+    display: none;
+  }
+
+  summary.fold-out-title::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--accent-secondary);
+    border-bottom: 2px solid var(--accent-secondary);
+    transform: rotate(45deg);
+    transition: transform var(--transition-fast);
+  }
+
+  details[open] > summary.fold-out-title::after {
+    transform: rotate(-135deg);
+  }
+
+  summary.fold-out-title:focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .fold-out-body {
+    padding: 0 1.1rem 1rem;
+  }
+
+  .fold-out-body > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .fold-out-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  /* On paper a closed panel prints: the page can't be opened afterwards */
+  @media print {
+    .fold-out-panel[hidden] {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    summary.fold-out-title::after {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,349 @@
+---
+/**
+ * Projects: one card per entry in src/data/projects.ts, which also feeds the
+ * sub-items under "Projects" in the menu. The whole card links to the project:
+ * the link is its name, stretched over the card, so a screen reader hears the
+ * name as the link and the rest as text (not one long link). A tool's card also
+ * links its source on GitHub, which sits above the stretched link.
+ */
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import Layout from '../../layouts/Layout.astro';
+import Profile from '../../components/Profile.astro';
+import Navigation from '../../components/Navigation.astro';
+import { AUTHOR_NAME } from '../../consts';
+import { projects } from '../../data/projects';
+import { toolFacts } from '../../data/toolFacts';
+
+const seoTitle = "Projects | DAO Wolf Den";
+const seoDesc = `Free tools ${AUTHOR_NAME} is building in the open: ${projects.map(p => p.name).join(", ")}.`;
+
+// A card's cover is drawn in src/components/covers/<slug>.astro
+const covers = import.meta.glob<AstroComponentFactory>('../../components/covers/*.astro', { eager: true, import: 'default' });
+const cards = projects.map(project => {
+    const facts = toolFacts(project.slug);
+    return {
+        ...project,
+        Cover: covers[`../../components/covers/${project.slug}.astro`],
+        facts,
+        // Counted from the installed package where it records them, else as written in projects.ts
+        size: facts?.size ?? project.size,
+    };
+});
+
+// Shown on a card that has no cover yet: the name's initials, e.g. "SDQ" for System Design Quest
+const initials = (name: string) => name.split(/\s+/).map(word => word[0]).join("");
+---
+<Layout title={seoTitle} description={seoDesc}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+    <article class="projects-page">
+        <header class="intro">
+            <h1>Projects</h1>
+            <p class="lead">Free tools I'm building in the open</p>
+        </header>
+        <ul class="project-grid">
+            {cards.map(({ Cover, facts, size, ...project }) => (
+                <li class="project-card">
+                    {Cover ? (
+                        <div class="project-cover"><Cover /></div>
+                    ) : (
+                        <div class="project-cover project-placeholder" aria-hidden="true">
+                            {initials(project.name)}
+                        </div>
+                    )}
+                    <div class="project-body">
+                        <h2><a href={project.href}>{project.name}</a></h2>
+                        <p class="tags">
+                            {facts && <span class="version">v{facts.version}</span>}
+                            <span class="badge">{project.status}</span>
+                            {project.kind && <span class="kind">{project.kind}</span>}
+                        </p>
+                        <p class="purpose">{project.purpose}</p>
+                        {size && (
+                            <ul class="size">
+                                {size.map(([count, what]) => <li><b>{count}</b> {what}</li>)}
+                            </ul>
+                        )}
+                        {/* True of every project today. One that isn't needs its own list in projects.ts */}
+                        <ul class="promise">
+                            <li>Free</li>
+                            <li>No sign-up</li>
+                            <li>Runs in your browser</li>
+                        </ul>
+                        <p class="facts">
+                            {facts?.built && <span class="updated">Updated {facts.built}</span>}
+                            {facts ? (
+                                <a class="repo" href={facts.repo} aria-label={`${project.name}: open source on GitHub`}>
+                                    {/* GitHub's mark: mark-github-16 from Primer Octicons, commit ea8e6bb (github.com/logos) */}
+                                    <svg class="github" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" /></svg>
+                                    <span>Open source on GitHub</span>
+                                </a>
+                            ) : (
+                                <span>Open source</span>
+                            )}
+                            <span class="go" aria-hidden="true">Try it →</span>
+                        </p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    </article>
+</Layout>
+
+<style>
+    .intro {
+        margin-bottom: 2.5rem;
+    }
+
+    .intro h1 {
+        font-size: clamp(2.1rem, 5vw, 3.1rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        margin: 0 0 0.75rem;
+        color: var(--text-primary);
+    }
+
+    .intro .lead {
+        color: var(--text-secondary);
+        font-size: 1.25rem;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .project-grid {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 3rem;
+        display: grid;
+        /* auto-fit lets the cards share the whole row rather than leave empty slots beside them, and max-width
+           stops two cards growing past about 560px each. min() keeps one card inside screens narrower than
+           280px plus padding */
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+        max-width: 72rem;
+        gap: 1.5rem;
+    }
+
+    .project-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        overflow: hidden;
+        transition: var(--transition-normal);
+    }
+
+    /* The card lights up for its own link only. Pointing at or tabbing to the GitHub link, which opens
+       somewhere else, shows that link's own state instead */
+    .project-card:hover:where(:not(:has(.repo:hover))),
+    .project-card:has(h2 a:focus-visible) {
+        border-color: var(--border-hover);
+        box-shadow: var(--shadow-card);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .project-card:hover:where(:not(:has(.repo:hover))),
+        .project-card:has(h2 a:focus-visible) {
+            transform: translateY(-6px);
+        }
+    }
+
+    .project-card:has(h2 a:focus-visible) {
+        outline: 2px solid var(--accent-secondary);
+        outline-offset: 3px;
+    }
+
+    /* The name's link covers the whole card, so a click anywhere opens the project */
+    .project-card h2 a {
+        color: inherit;
+    }
+
+    /* The card draws the focus ring instead, where the browser can tell it's focused within */
+    @supports selector(:has(a)) {
+        .project-card h2 a {
+            outline: none;
+        }
+    }
+
+    .project-card h2 a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    .project-cover {
+        aspect-ratio: 16 / 10;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .project-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-tertiary);
+        background-image: var(--accent-gradient);
+        background-blend-mode: soft-light;
+        color: var(--text-primary);
+        font-family: var(--font-display);
+        font-size: 3rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+    }
+
+    .project-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 1.25rem 1.5rem;
+    }
+
+    /* After the name in the page, so heading navigation reaches them; shown above it */
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        order: -1;
+    }
+
+    /* A fact about the tool, not a category like the status and type, so it's outlined in grey, not gold */
+    .version {
+        border: 1px solid var(--text-muted);
+        border-radius: 6px;
+        padding: 0.1rem 0.5rem;
+        color: var(--text-primary);
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .badge,
+    .kind {
+        border: 1px solid var(--accent-secondary);
+        border-radius: 6px;
+        padding: 0.1rem 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .badge {
+        background: var(--accent-secondary);
+        color: var(--bg-primary);
+    }
+
+    .kind {
+        color: var(--accent-secondary);
+        font-weight: 500;
+    }
+
+    .project-body h2 {
+        color: var(--text-primary);
+        font-size: 1.35rem;
+        font-weight: 700;
+        margin: 0.15rem 0 0;
+    }
+
+    .project-body p,
+    .project-body ul {
+        color: var(--text-secondary);
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .size,
+    .promise,
+    .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.9rem;
+        padding: 0;
+        list-style: none;
+    }
+
+    .size b {
+        color: var(--text-primary);
+        font-size: 1.05rem;
+    }
+
+    .promise {
+        font-size: 0.85rem;
+    }
+
+    .promise li::before {
+        content: "✓ " / "";
+        color: var(--accent-secondary);
+        font-weight: 700;
+    }
+
+    .project-body .facts {
+        margin-top: auto;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border-color);
+        align-items: center;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+    }
+
+    /* Antique Gold: the brand's Vermilion is too faint for text this small (under 4:1 on the card, where WCAG asks 4.5:1) */
+    .updated {
+        color: var(--accent-secondary);
+    }
+
+    /* Raised above the name's stretched link, so a click here opens the repository rather than the project.
+       The padding makes it at least 24px tall to tap (WCAG 2.2), and the negative margin keeps the line where
+       it was */
+    .repo {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+        padding-block: 0.25rem;
+        margin-block: -0.25rem;
+        color: var(--text-primary);
+    }
+
+    /* The text only, so the underline doesn't run under GitHub's mark */
+    .repo span {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    /* GitHub's logo guidelines allow its mark in white, black, grey or green only, so it stays white when the
+       link turns gold. Its width and height attributes keep it small if this stylesheet doesn't load */
+    .github {
+        flex: none;
+        width: 1.15em;
+        height: 1.15em;
+        fill: var(--github-mark);
+    }
+
+    /* High-contrast modes pick their own colours, so a fixed white could vanish on a light background */
+    @media (forced-colors: active) {
+        .github {
+            fill: CanvasText;
+        }
+    }
+
+    .repo:hover {
+        color: var(--accent-secondary);
+    }
+
+    .repo:focus-visible {
+        outline: 2px solid var(--accent-secondary);
+        outline-offset: 2px;
+    }
+
+    .go {
+        margin-left: auto;
+        color: var(--accent-secondary);
+        font-weight: 700;
+    }
+</style>

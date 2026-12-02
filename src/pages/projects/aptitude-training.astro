@@ -1,0 +1,165 @@
+---
+/**
+ * Aptitude Training: free practice for aptitude tests.
+ * The app is a custom element built in its own public repo
+ * (github.com/dao-wolf/aptitude-training) and installed as the npm package
+ * @daowolf/aptitude-training, pinned in pnpm-lock.yaml. scripts/copy-tools.mjs
+ * copies it to /tools/aptitude-training/<version>/ (ADR 008). Its stylesheet
+ * loads from next to the script.
+ * The app runs in the visitor's browser and sends nothing anywhere; the site
+ * layout's page-view analytics still apply, as on every page.
+ */
+import Layout from '../../layouts/Layout.astro';
+import { shareImageAlt } from '../../data/projects';
+import Profile from '../../components/Profile.astro';
+import Navigation from '../../components/Navigation.astro';
+import { toolPath } from '../../../scripts/copy-tools.mjs';
+
+const seoTitle = "Aptitude Training: free aptitude test practice | DAO Wolf Den";
+const seoDesc = "Free practice for aptitude tests: verbal reasoning, numerical and spatial. Timed like the real thing, with a worked explanation for every question. No sign-up.";
+const repoUrl = "https://github.com/dao-wolf/aptitude-training";
+const reportUrl = `${repoUrl}/issues/new?template=wrong-answer.yml`;
+const appScript = toolPath("aptitude-training", "aptitude-training.js");
+---
+<Layout title={seoTitle} description={seoDesc} image="/projects/aptitude-training/og.png" imageAlt={shareImageAlt("aptitude-training")}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+    <article class="trainer-page">
+        <header class="intro">
+            <p class="eyebrow"><span class="badge">new</span> A free tool I'm building in the open</p>
+            <h1>Aptitude Training</h1>
+            <p class="lead">
+                Free practice for aptitude tests: verbal reasoning, numerical and spatial.
+                Timed like the real thing, with a worked explanation for every question.
+            </p>
+            <p>
+                Many employers ask candidates to take an aptitude test as part of hiring, often
+                before an interview. The time limit is tight, so it pays to know the format
+                before the day. I built this after taking aptitude tests in my own interviews,
+                to make practising more interactive and fun.
+            </p>
+            <p class="privacy">
+                No sign-up. It runs in your browser, and nothing you answer is sent anywhere.
+                Practice only: all questions are original, and your score here doesn't predict
+                your result on any real test.
+            </p>
+        </header>
+        <aptitude-training class="trainer" embedded>
+            <p class="fallback">Aptitude Training needs JavaScript. The code is on <a href={repoUrl}>GitHub</a>.</p>
+        </aptitude-training>
+        <section class="block">
+            <h2>Spotted a wrong answer?</h2>
+            <p>
+                <a href={reportUrl} target="_blank" rel="noopener noreferrer">Report it on GitHub ↗</a>.
+                The code and questions are open source, so you can see how every answer is checked.
+            </p>
+        </section>
+    </article>
+</Layout>
+
+<script is:inline type="module" src={appScript}></script>
+
+<style>
+    .trainer-page {
+        max-width: 1120px;
+    }
+
+    .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 0.9rem;
+    }
+
+    .badge {
+        background: var(--accent-secondary);
+        color: var(--bg-primary);
+        border-radius: 6px;
+        padding: 0.1rem 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .intro h1 {
+        font-size: clamp(2.1rem, 5vw, 3.1rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        margin: 0 0 1.25rem;
+        color: var(--text-primary);
+    }
+
+    .intro p {
+        color: var(--text-secondary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 720px;
+        margin: 0 0 1rem;
+    }
+
+    .intro .lead {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        line-height: 1.6;
+    }
+
+    .intro .privacy {
+        font-size: 0.95rem;
+    }
+
+    /* Map the app's theme hooks to the site's tokens. */
+    /* No overflow: hidden here: it would stop the app's clock bar sticking. */
+    .trainer {
+        display: block;
+        margin: 2rem 0 3rem;
+        border-radius: 16px;
+
+        --at-bg: var(--bg-primary);
+        --at-surface: var(--bg-secondary);
+        --at-surface-raised: var(--bg-tertiary);
+        --at-text: var(--text-primary);
+        --at-muted: var(--text-secondary);
+        --at-accent: var(--accent-secondary);
+        --at-accent-text: var(--bg-primary);
+        --at-border: var(--text-muted);
+        --at-font: var(--font-body);
+        --at-mono: var(--font-mono);
+        /* The app's sticky clock bar stops where the site's sticky elements do (global.css). */
+        --at-sticky-top: var(--sticky-top);
+    }
+
+    .fallback {
+        color: var(--text-secondary);
+    }
+
+    .block {
+        max-width: 760px;
+        margin-bottom: 3rem;
+    }
+
+    .block h2 {
+        color: var(--text-primary);
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.75rem;
+    }
+
+    .block p {
+        color: var(--text-primary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    .block a {
+        color: var(--accent-secondary);
+    }
+</style>

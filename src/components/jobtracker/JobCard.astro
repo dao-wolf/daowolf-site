@@ -1,0 +1,84 @@
+---
+// One application, with its status as text and a small rocket icon (never the icon alone).
+import JobText from "./JobText.astro"
+import { INDUSTRIES, monthLabel, outcomeLabel, timingLines, type Application } from "../../data/jobSearch"
+
+const { card: c } = Astro.props as { card: Application }
+const icon = c.stage_reached === "offer" && c.outcome !== "rejected" ? "star" : c.state === "live" ? "live" : c.outcome === "rejected" ? "crash" : "closed"
+---
+
+<li class={`job-card job-card-${c.outcome}`} tabindex="-1">
+  <span class="job-status"><svg class={`job-rk job-rk-${icon}`} aria-hidden="true"><use href={`#rk-${icon}`} /></svg>{outcomeLabel(c)}</span>
+  <h3>{c.title}</h3>
+  <p class="job-meta">{INDUSTRIES[c.industry]}</p>
+  <p class="job-meta">Applied {monthLabel(c.applied_month)}</p>
+  {timingLines(c).map(line => <p class="job-meta">{line}</p>)}
+  {c.state === "closed" && c.story && <div class="job-story"><JobText text={c.story} /></div>}
+</li>
+
+<style>
+  .job-card {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    border-top: 4px solid var(--accent-secondary);
+    list-style: none;
+    padding: 0.75rem;
+  }
+  .job-card[hidden] {
+    display: none;
+  }
+  .job-card-rejected {
+    border-top-color: var(--accent-primary);
+  }
+  .job-card-withdrawn,
+  .job-card-closed {
+    border-top-color: var(--text-muted);
+  }
+  .job-status {
+    align-items: center;
+    color: var(--job-text-note);
+    display: flex;
+    font-size: var(--job-size-eyebrow);
+    gap: 0.4rem;
+    text-transform: uppercase;
+  }
+  .job-rk {
+    height: 1.5rem;
+    width: 1.5rem;
+  }
+  .job-rk-live {
+    --rk-body: var(--accent-secondary);
+    --rk-fire: var(--accent-primary);
+  }
+  .job-rk-crash {
+    height: 2rem;
+    width: 2rem;
+
+    --rk-body: var(--accent-primary);
+    --rk-fire: var(--accent-secondary);
+    --rk-puff: var(--text-secondary);
+  }
+  .job-rk-star {
+    --rk-body: var(--accent-secondary);
+  }
+  .job-rk-closed {
+    --rk-body: var(--text-secondary);
+    --rk-puff: var(--text-secondary);
+  }
+  h3 {
+    margin: 0.5rem 0 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .job-meta {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    margin: 0.1rem 0;
+  }
+  .job-story {
+    margin-top: 0.75rem;
+  }
+  .job-card:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+</style>

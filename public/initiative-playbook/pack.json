@@ -1,0 +1,140 @@
+{
+  "id": "initiative-playbook",
+  "name": "Triple Diamond Initiative Playbook",
+  "version": "1.0.0",
+  "about": "The public pack, transcribed from the Initiative Playbook board and the FastFlowConf 2025 talk. Your organisation is not my organisation, so change the labels.",
+  "sides": [
+    { "id": "right-thing", "label": "Build the right thing", "from": "idea", "to": "solution", "toAt": "mid" },
+    { "id": "thing-right", "label": "Build the thing right", "from": "solution", "fromAt": "mid", "to": "measure" }
+  ],
+  "phases": [
+    { "id": "idea", "label": "Idea", "subtitle": "Understand the Idea", "short": "Idea", "shape": "half",
+      "about": "Define the initial \"why\" and \"who\", assess the core risks, and establish what success looks like." },
+    { "id": "problem", "label": "Discovery", "subtitle": "Understand the Problem", "short": "Problem", "shape": "diamond",
+      "about": "Deepen the understanding of \"what\": user needs, frame the initial scope, and capture risks and decisions." },
+    { "id": "solution", "label": "Discovery", "subtitle": "Shape the Solution", "short": "Solution", "shape": "diamond",
+      "about": "Define the technical \"how\", validate feasibility, strengthen security, and agree on the solution." },
+    { "id": "delivery", "label": "Delivery", "subtitle": "Create the Outcome", "short": "Delivery", "shape": "kite-start",
+      "about": "Build, check and deploy the solution as thin slices of value, while managing the rollout, ensuring the system is resilient and secure, and making the final \"Go / No Go\" decision for release." },
+    { "id": "measure", "label": "Measure", "subtitle": "Refine and Iterate", "short": "Measure", "shape": "kite-end",
+      "about": "Analyse performance against the success metrics and generate actionable insights for the next iteration." }
+  ],
+  "milestones": [
+    { "id": "m-discovery-kick-off", "after": "idea", "label": "Discovery Kick Off", "colour": "#8ab4f8",
+      "about": "Align with key people on the problems we intend to explore." },
+    { "id": "m-opportunity-playback", "after": "problem", "label": "Opportunity Playback", "colour": "#c4b5fd",
+      "about": "Share the findings with key people and align on the next steps." },
+    { "id": "m-solution-playback", "after": "solution", "label": "Solution Playback", "colour": "#f9a8d4",
+      "about": "Propose how we're going to solve the problem, including a forecast." }
+  ],
+  "goals": [
+    { "id": "g-idea-hypothesis", "phase": "idea", "label": "Define the idea, problem or opportunity hypothesis (business case) for the discovery backlog" },
+    { "id": "g-idea-outcomes", "phase": "idea", "label": "Define user and business outcomes" },
+    { "id": "g-idea-stakeholders", "phase": "idea", "label": "Identify stakeholders, roles and responsibilities" },
+    { "id": "g-idea-purpose", "phase": "idea", "label": "Define the initiative's purpose and goals" },
+    { "id": "g-idea-problem", "phase": "idea", "label": "Define the problem statement" },
+    { "id": "g-idea-success", "phase": "idea", "label": "Define the measure of success" },
+    { "id": "g-idea-dependencies", "phase": "idea", "label": "Identify dependencies and third parties" },
+    { "id": "g-idea-value", "phase": "idea", "label": "Define the expected business value" },
+
+    { "id": "g-problem-users", "phase": "problem", "label": "Understand the users and their needs" },
+    { "id": "g-problem-use-cases", "phase": "problem", "label": "Define use cases" },
+    { "id": "g-problem-architecture", "phase": "problem", "label": "Start the architecture strategy" },
+    { "id": "g-problem-scope", "phase": "problem", "label": "Create the scope of work" },
+    { "id": "g-problem-success", "phase": "problem", "label": "Review and update the measure of success" },
+    { "id": "g-problem-raid", "phase": "problem", "label": "Capture new risks, threats, compliance needs, assumptions, issues and dependencies" },
+    { "id": "g-problem-refine", "phase": "problem", "label": "Refine the idea outputs" },
+    { "id": "g-problem-trade-offs", "phase": "problem", "label": "Capture trade-offs, knowns and unknowns" },
+    { "id": "g-problem-decision", "phase": "problem", "label": "Capture decisions" },
+
+    { "id": "g-solution-architecture", "phase": "solution", "label": "Define the architecture strategy" },
+    { "id": "g-solution-decisions", "phase": "solution", "label": "Capture all decisions" },
+    { "id": "g-solution-test-strategy", "phase": "solution", "label": "Create a test strategy" },
+    { "id": "g-solution-threat-model", "phase": "solution", "label": "Conduct threat modelling" },
+    { "id": "g-solution-mvp", "phase": "solution", "label": "Agree the MVP and slices" },
+    { "id": "g-solution-spikes", "phase": "solution", "label": "Spike solutions" },
+    { "id": "g-solution-raid", "phase": "solution", "label": "Update risks, threats, compliance needs, assumptions, issues and dependencies" },
+    { "id": "g-solution-security", "phase": "solution", "label": "Capture security requirements" },
+    { "id": "g-solution-refine", "phase": "solution", "label": "Refine the discovery outputs" },
+
+    { "id": "g-delivery-release", "phase": "delivery", "label": "Release plan" },
+    { "id": "g-delivery-dr", "phase": "delivery", "label": "Disaster recovery" },
+    { "id": "g-delivery-ooh", "phase": "delivery", "label": "Out-of-hours (OOH) plan" },
+    { "id": "g-delivery-go-no-go", "phase": "delivery", "label": "Go / No Go decision" },
+    { "id": "g-delivery-deployment", "phase": "delivery", "label": "Deployment strategy" },
+    { "id": "g-delivery-raid", "phase": "delivery", "label": "RAID (risks, assumptions, issues, dependencies) and mitigations" },
+    { "id": "g-delivery-support", "phase": "delivery", "label": "Product support plan" },
+    { "id": "g-delivery-observability", "phase": "delivery", "label": "Observability" },
+    { "id": "g-delivery-security", "phase": "delivery", "label": "Security go-live review" },
+
+    { "id": "g-measure-metrics", "phase": "measure", "label": "Product engagement and conversion metrics" },
+    { "id": "g-measure-learning", "phase": "measure", "label": "Learning and actions" },
+    { "id": "g-measure-review", "phase": "measure", "label": "Review success measures" }
+  ],
+  "activities": [
+    { "id": "a-idea-kick-off", "phase": "idea", "label": "Kick-off template" },
+    { "id": "a-idea-discovery-backlog", "phase": "idea", "label": "Discovery backlog" },
+    { "id": "a-idea-opportunity-canvas", "phase": "idea", "label": "Opportunity canvas" },
+    { "id": "a-idea-product-backlog", "phase": "idea", "label": "Product backlog" },
+    { "id": "a-idea-concentric-circles", "phase": "idea", "label": "Concentric circles (goals)" },
+    { "id": "a-idea-unknowns", "phase": "idea", "label": "Unknown vs known matrix" },
+
+    { "id": "a-problem-insights", "phase": "problem", "label": "Insights theming" },
+    { "id": "a-problem-brainstorming", "phase": "problem", "label": "Brainstorming" },
+    { "id": "a-problem-kick-off", "phase": "problem", "label": "Kick-off template" },
+    { "id": "a-problem-discovery-backlog", "phase": "problem", "label": "Discovery backlog" },
+    { "id": "a-problem-opportunity-canvas", "phase": "problem", "label": "Opportunity canvas" },
+    { "id": "a-problem-service-blueprint", "phase": "problem", "label": "Service blueprint" },
+    { "id": "a-problem-hmw", "phase": "problem", "label": "How might we?" },
+    { "id": "a-problem-product-backlog", "phase": "problem", "label": "Product backlog" },
+    { "id": "a-problem-concentric-circles", "phase": "problem", "label": "Concentric circles (goals)" },
+    { "id": "a-problem-unknowns", "phase": "problem", "label": "Unknown vs known matrix" },
+    { "id": "a-problem-journey", "phase": "problem", "label": "User journey mapping" },
+    { "id": "a-problem-affinity", "phase": "problem", "label": "Affinity mapping" },
+
+    { "id": "a-solution-event-storming", "phase": "solution", "label": "Event storming" },
+    { "id": "a-solution-ideation", "phase": "solution", "label": "Ideation" },
+    { "id": "a-solution-figma", "phase": "solution", "label": "Figma" },
+    { "id": "a-solution-prototyping", "phase": "solution", "label": "Prototyping" },
+    { "id": "a-solution-usability", "phase": "solution", "label": "Usability testing" },
+    { "id": "a-solution-ux-flows", "phase": "solution", "label": "UX flows" },
+    { "id": "a-solution-rfc", "phase": "solution", "label": "RFC" },
+    { "id": "a-solution-ux-metrics", "phase": "solution", "label": "UX metrics" },
+    { "id": "a-solution-crazy-8s", "phase": "solution", "label": "Crazy 8s" },
+    { "id": "a-solution-requirements", "phase": "solution", "label": "Feature requirements mapping" },
+    { "id": "a-solution-spikes", "phase": "solution", "label": "Spikes" },
+    { "id": "a-solution-concept", "phase": "solution", "label": "Concept validation" },
+
+    { "id": "a-delivery-3-amigos", "phase": "delivery", "label": "3 Amigos" },
+    { "id": "a-delivery-tdd", "phase": "delivery", "label": "TDD" },
+    { "id": "a-delivery-pairing", "phase": "delivery", "label": "Pairing / mobbing" },
+    { "id": "a-delivery-spikes", "phase": "delivery", "label": "Spikes" },
+    { "id": "a-delivery-exploratory", "phase": "delivery", "label": "Exploratory testing" },
+    { "id": "a-delivery-feature-behaviour", "phase": "delivery", "label": "Feature behaviour" },
+    { "id": "a-delivery-moscow", "phase": "delivery", "label": "MoSCoW (must, should, could, would have)" },
+    { "id": "a-delivery-design-review", "phase": "delivery", "label": "Design review" },
+    { "id": "a-delivery-story-mapping", "phase": "delivery", "label": "Story mapping" },
+
+    { "id": "a-measure-okrs", "phase": "measure", "label": "OKRs / KPIs" },
+    { "id": "a-measure-dora", "phase": "measure", "label": "DORA" },
+    { "id": "a-measure-feedback", "phase": "measure", "label": "User feedback" },
+    { "id": "a-measure-user-testing", "phase": "measure", "label": "User testing" },
+    { "id": "a-measure-kibana", "phase": "measure", "label": "Kibana" },
+    { "id": "a-measure-sentry", "phase": "measure", "label": "Sentry" },
+    { "id": "a-measure-analytics", "phase": "measure", "label": "Analytics" },
+    { "id": "a-measure-reviews", "phase": "measure", "label": "Trustpilot reviews" }
+  ],
+  "signals": [
+    { "id": "frustration", "emoji": "😾", "label": "Frustration is in the air", "friction": true },
+    { "id": "no-engagement", "emoji": "🤐", "label": "No engagement", "friction": true },
+    { "id": "confused", "emoji": "😖", "label": "Confused", "friction": true },
+    { "id": "energy", "emoji": "🎉", "label": "Lots of energy", "friction": false }
+  ],
+  "markers": [
+    { "id": "recommended", "emoji": "🚀", "label": "Practices we highly recommend" },
+    { "id": "secure", "emoji": "🔒", "label": "Practices that help us stay secure" }
+  ],
+  "sources": [
+    { "label": "FastFlowConf 2025: A Ferrari with No GPS", "url": "https://youtu.be/toawJP7uuCc" }
+  ]
+}

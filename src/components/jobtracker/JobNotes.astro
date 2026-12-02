@@ -1,0 +1,34 @@
+---
+// The weekly notes, newest first. A body is plain text: its line breaks stay, and it is never read as HTML.
+import { weekMonthLabel, type JobSearch } from "../../data/jobSearch"
+import JobText from "./JobText.astro"
+
+const { notes } = Astro.props as { notes: JobSearch["notes"] }
+const newestFirst = [...notes].sort((a, b) => b.week.localeCompare(a.week))
+---
+
+{newestFirst.map(note => (
+  <article class="job-note">
+    <h3>{note.title}</h3>
+    <p class="job-when">{weekMonthLabel(note.week)}</p>
+    <JobText text={note.body} />
+  </article>
+))}
+
+<style>
+  .job-note {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    margin-bottom: 1rem;
+    padding: clamp(1rem, 4vw, 1.5rem);
+  }
+  .job-note h3 {
+    margin: 0;
+  }
+  .job-when {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    margin: 0.25rem 0 0.75rem;
+  }
+</style>

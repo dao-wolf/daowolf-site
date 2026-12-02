@@ -1,0 +1,57 @@
+name: Install Chromium
+description: Playwright's Chromium with its system packages, taking the packages from a cache when it has them.
+
+# `playwright install --with-deps` apt-installs 9 font packages (21 MB). On 5 and 6 Nov 2026 the Ubuntu mirror served
+# them at about 45 kB/s, so the step took 7 to 9 minutes of the job's 10. The browser itself downloads in about 12
+# seconds. So the .deb files are cached, and on a hit are put where apt looks before it fetches anything. The fonts
+# stay the same, because the e2e specs measure text that falls back to them (arrows, nav icons, emoji).
+# The cache is saved straight after the install, not at the end of the job, so a job that later times out still
+# leaves it behind. PRs read the copy saved on main by the live check (browser-live.yml).
+runs:
+  using: composite
+  steps:
+    - name: Name the cache
+      id: names
+      shell: bash
+      run: |
+        prefix="apt-debs-$RUNNER_OS-${ImageOS:-unknown}-pw$(pnpm exec playwright --version | awk '{print $NF}')-"
+        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "key=$prefix${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    # Another runner image's copy still restores (cache-hit is then false): apt reuses each file whose size and
+    # hash match its index, and downloads the rest.
+    - name: Restore the package files
+      id: debs
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-debs
+        key: ${{ steps.names.outputs.key }}
+        restore-keys: ${{ steps.names.outputs.prefix }}
+
+    - name: Install Chromium
+      shell: bash
+      run: |
+        if compgen -G "$HOME/apt-debs/*.deb" > /dev/null; then
+          sudo cp "$HOME"/apt-debs/*.deb /var/cache/apt/archives/
+        fi
+        pnpm exec playwright install --with-deps chromium
+
+    - name: Keep the package files
+      id: keep
+      if: steps.debs.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/apt-debs"
+        if compgen -G "/var/cache/apt/archives/*.deb" > /dev/null; then
+          cp /var/cache/apt/archives/*.deb "$HOME/apt-debs/"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::apt kept no .deb files, so there is nothing to cache."
+        fi
+
+    - name: Save the package files
+      if: steps.keep.outputs.found == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-debs
+        key: ${{ steps.names.outputs.key }}

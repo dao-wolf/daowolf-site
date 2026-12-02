@@ -1,0 +1,52 @@
+---
+// A note's body or a card's story as readable blocks. The text is shown as text: Astro escapes every part, and
+// only an http(s) address becomes a link (see jobText.ts).
+import { textBlocks } from "../../data/jobText"
+
+const { text } = Astro.props as { text: string }
+---
+
+<div class="job-text">
+  {textBlocks(text).map(block => (
+    <p class:list={["job-block", { "job-sources": block.sources }]}>
+      {block.lines.map(line => <span class:list={["job-line", { "job-head": line.head, "job-bullet": line.bullet }]}>{line.parts.map(part => part.href ? <a href={part.href} rel="noopener noreferrer">{part.text}</a> : part.text)}</span>)}
+    </p>
+  ))}
+</div>
+
+<style>
+  .job-block {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0 0 1rem;
+    max-width: 65ch;
+    overflow-wrap: anywhere;
+  }
+  .job-text > :last-child {
+    margin-bottom: 0;
+  }
+  .job-line {
+    display: block;
+  }
+  .job-head {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .job-bullet {
+    padding-left: 0.75em;
+    text-indent: -0.75em;
+  }
+  .job-sources {
+    font-size: var(--job-size-note);
+  }
+  .job-line a {
+    color: var(--accent-secondary);
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-decoration: underline;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+</style>

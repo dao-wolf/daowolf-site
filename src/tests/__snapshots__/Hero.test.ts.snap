@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Hero Component (Build Verification) > Given the Homepage is rendered > Then should match snapshot of Hero HTML structure 1`] = `
+" <span class="hero-greeting" data-astro-cid-ge2uvauf="">Welcome to my digital den</span> <h1 class="hero-title" data-astro-cid-ge2uvauf="">
+I'm <span class="hero-title-highlight" data-astro-cid-ge2uvauf="">Oleg Desantis</span>,<br data-astro-cid-ge2uvauf="">
+Technology Enthusiast &amp;<br data-astro-cid-ge2uvauf="">
+Product Builder
+</h1> <p class="hero-subtitle" data-astro-cid-ge2uvauf=""> Based in London, UK. I help teams build great products and navigate the ever-evolving tech landscape. </p> <div class="hero-cta" data-astro-cid-ge2uvauf=""> <a href="/services" class="btn btn-primary" data-astro-cid-ge2uvauf="">
+View Services
+<span aria-hidden="true" data-astro-cid-ge2uvauf="">→</span> </a> <a href="https://www.linkedin.com/in/daowolf/" class="btn btn-secondary" target="_blank" rel="noopener noreferrer" data-astro-cid-ge2uvauf="">
+Connect on LinkedIn
+</a> </div> "
+`;

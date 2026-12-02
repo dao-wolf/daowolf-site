@@ -1,0 +1,126 @@
+---
+// Is a fast reply a bad sign? Two rows of dots by the day of the first reply: rejected in the first reply, and moved
+// forward. Each dot is one application, stacked when several share a day. A marker after the middle day says how many
+// came within it. No job title appears anywhere here, not even on hover. A hidden table has the numbers. The section
+// id stays "scatter" so links to it keep working. Drawn at two widths so the text never scales down.
+import JobSection from "./JobSection.astro"
+import { replies } from "../../data/jobViz"
+import type { JobSearch } from "../../data/jobSearch"
+
+const { data } = Astro.props as { data: JobSearch }
+const r = replies(data)
+const TICKS = Array.from({ length: r.max / 5 + 1 }, (_, i) => i * 5)
+const stack = (days: number[]) => {
+  const seen = new Map<number, number>()
+  return days.map(d => { const k = seen.get(d) ?? 0; seen.set(d, k + 1); return { d, k } })
+}
+const sizes = [
+  { key: "wide", width: 840, L: 230, R: 24, rad: 6 },
+  { key: "narrow", width: 310, L: 12, R: 12, rad: 3.5 },
+].map(({ key, width, L, R, rad }) => {
+  const x = (d: number) => L + (d / r.max) * (width - L - R)
+  const step = 2 * rad + 2
+  const wide = key === "wide"
+  let top = 8
+  const rows = r.rows.map(row => {
+    const dots = stack(row.days)
+    const tall = Math.max(0, ...dots.map(p => p.k)) * step + 2 * rad
+    // wide: text to the left of the dots; narrow: text above them
+    const head = wide ? 0 : 40
+    const y0 = top + 22 + head + tall - rad // the bottom row of dots
+    const out = { ...row, dots: dots.map(p => ({ ...p, cx: x(p.d), cy: y0 - p.k * step })), y0, top, head }
+    top = y0 + rad + 18
+    return out
+  })
+  const axisY = top
+  return { key, width, L, R, rad, x, rows, axisY, h: axisY + 56, wide }
+})
+---
+
+<JobSection id="scatter" question="Is a fast reply a bad sign?" answer={r.answer} meaning={r.meaning}>
+  {r.rows.some(row => row.days.length > 0) && sizes.map(v => (
+    <svg viewBox={`0 0 ${v.width} ${v.h}`} class={`job-rp job-rp-${v.key}`} role="img" aria-label="Rows of dots, one dot per application, by the day of the first reply: those rejected in the first reply, and those that moved forward. The table below has the numbers.">
+      {v.rows.map(row => (
+        <g>
+          {r.cut !== null && <line x1={v.x(r.cut + 0.5)} x2={v.x(r.cut + 0.5)} y1={row.top + 4 + row.head} y2={row.y0 + v.rad + 6} class="job-rp-mark" />}
+          {v.wide
+            ? (<>
+                <text x="0" y={row.y0 - 14} class="job-rp-label">{row.label}</text>
+                {row.sub && <text x="0" y={row.y0 + 6} class="job-rp-sub">{row.sub}</text>}
+              </>)
+            : (<>
+                <text x={v.L} y={row.top + 14} class="job-rp-label">{row.label}</text>
+                {row.sub && <text x={v.L} y={row.top + 32} class="job-rp-sub">{row.sub}</text>}
+              </>)}
+          {row.mark && <text x={v.x(r.cut! + 0.5) + 8} y={row.top + 16 + row.head} class="job-rp-text">{row.mark}</text>}
+          {row.dots.map(p => <circle cx={p.cx} cy={p.cy} r={v.rad} class={`job-rp-dot job-rp-${row.key}`} />)}
+        </g>
+      ))}
+      <line x1={v.L} x2={v.width - v.R} y1={v.axisY} y2={v.axisY} class="job-rp-axis" />
+      {TICKS.map(t => <line x1={v.x(t)} x2={v.x(t)} y1={v.axisY} y2={v.axisY + 5} class="job-rp-axis" />)}
+      {TICKS.map(t => <text x={v.x(t)} y={v.axisY + 22} text-anchor="middle" class="job-rp-tick">{t}</text>)}
+      <text x={(v.L + v.width - v.R) / 2} y={v.axisY + 46} text-anchor="middle" class="job-rp-text">Days from applying to the first reply</text>
+    </svg>
+  ))}
+  {r.caption && <p class="job-caveat">{r.caption}</p>}
+  {r.rows.some(row => row.days.length > 0) && <table class="job-sr">
+    <caption>Applications by the day of the first reply</caption>
+    <thead><tr><th>Day of the first reply</th>{r.rows.map(row => <th>{row.label}</th>)}</tr></thead>
+    <tbody>{Array.from({ length: r.max + 1 }, (_, d) => d).filter(d => r.rows.some(row => row.days.includes(d))).map(d => <tr><td>{d}</td>{r.rows.map(row => <td>{row.days.filter(x => x === d).length}</td>)}</tr>)}</tbody>
+  </table>}
+</JobSection>
+
+<style>
+  .job-rp {
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+  .job-rp-narrow {
+    display: none;
+  }
+  .job-rp-label {
+    fill: var(--text-primary);
+    font-size: var(--job-size-label);
+    font-weight: 600;
+  }
+  .job-rp-sub,
+  .job-rp-text {
+    fill: var(--job-text-note);
+    font-size: var(--job-size-note);
+  }
+  .job-rp-tick {
+    fill: var(--job-text-note);
+    font-size: var(--job-size-eyebrow);
+  }
+  .job-rp-axis {
+    stroke: var(--text-secondary);
+    stroke-width: 1;
+  }
+  .job-rp-mark {
+    stroke: var(--text-primary);
+    stroke-dasharray: 3 3;
+    stroke-width: 1;
+  }
+  .job-rp-rejected {
+    fill: var(--accent-primary);
+  }
+  .job-rp-moved {
+    fill: var(--text-primary);
+  }
+  .job-caveat {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    line-height: 1.5;
+    margin: var(--job-space-3) 0 0;
+  }
+
+  @media (max-width: 600px) {
+    .job-rp-wide {
+      display: none;
+    }
+    .job-rp-narrow {
+      display: block;
+    }
+  }
+</style>

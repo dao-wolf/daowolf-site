@@ -1,0 +1,86 @@
+---
+import { AUTHOR_NAME } from '../consts';
+const { author, social } = Astro.props;
+const name = author?.name || AUTHOR_NAME;
+const summary = author?.summary || "Based in London, UK. I help teams build great products and navigate the ever-evolving tech landscape.";
+const linkedIn = social?.linkedIn || "daowolf";
+
+// Safe truncation for very long summaries if absolutely needed,
+// but usually full text is better for SEO.
+// We'll just display it all for now or use CSS line-clamp if requested later.
+---
+
+<section class="hero section visible">
+  <span class="hero-greeting">Welcome to my digital den</span>
+  <h1 class="hero-title">
+    I'm <span class="hero-title-highlight">{name}</span>,<br />
+    Technology Enthusiast &<br />
+    Product Builder
+  </h1>
+  
+  <p class="hero-subtitle">
+    {summary}
+  </p>
+  
+  <div class="hero-cta">
+    <a href="/services" class="btn btn-primary">
+      View Services
+      <span aria-hidden="true">→</span>
+    </a>
+    {linkedIn && (
+      <a
+        href={`https://www.linkedin.com/in/${linkedIn}/`}
+        class="btn btn-secondary"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Connect on LinkedIn
+      </a>
+    )}
+  </div>
+</section>
+
+<style>
+    .hero {
+        padding: 3rem 0;
+        opacity: 0;
+        animation: fadeIn 0.8s ease-out forwards;
+    }
+
+    /* 
+       .hero-greeting is now handled by global.css to match legacy theme:
+       font-size: 1.25rem, color: var(--text-accent), font-weight: 500
+    */
+
+    /* 
+       Updated to rely on global.css for .hero-title and .hero-title-highlight 
+       to ensure consistent rendering and avoid specificity glitches.
+    */
+
+    /* Removed incorrect ::after pseudo-element to match legacy theme */
+
+    .hero-subtitle {
+        font-size: 1.25rem;
+        line-height: 1.6;
+        color: var(--text-primary);
+        max-width: 600px;
+        margin-bottom: 2.4rem; /* Adjusted for visual balance */
+    }
+
+    .hero-cta {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2.5rem;
+        }
+    }
+</style>

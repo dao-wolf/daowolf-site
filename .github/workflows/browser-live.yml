@@ -1,0 +1,110 @@
+name: Live browser check
+
+# After each deploy: the browser tests (e2e/) against https://daowolf.com, in Chromium. The build that was
+# deployed (the Build job's "site" artifact) tells them which tool pages to visit. Google Analytics calls are
+# answered inside the test browser, so runs never count as visits.
+# It's a workflow of its own, so the deploy job still holds AWS credentials with no npm code installed, and
+# this one holds no credentials at all.
+
+on:
+  workflow_run:
+    workflows: [CI/CD]
+    types: [completed]
+    branches: [main]
+  # By hand, against the site as it is now, with the build of the chosen commit.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to download the deployed build from the CI/CD run
+
+jobs:
+  live:
+    name: Live browser check
+    # After a CI/CD run on main that succeeded, so Deploy ran (a push, or Run workflow), or by hand. Until the
+    # repository variable DEPLOY_ENABLED is "true" Deploy is skipped, so there is no new deploy to check.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' &&
+      vars.DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    # Room for one slow-mirror run that has to download the package files: up to 9 min, plus 6 for the tests.
+    timeout-minutes: 20
+    # Only the latest deploy matters: a newer one replaces the site an older check would be testing. Set on the
+    # job, so a run whose job is skipped (after a failed CI/CD run) cancels nothing.
+    concurrency:
+      group: browser-live
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The deployed commit's tests; on a run by hand, the chosen commit's.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Download the deployed build
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: deployed
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # A newer deploy may already have replaced this build. Its own check follows, so this one stops here.
+      - name: Check daowolf.com still serves this build
+        id: served
+        if: github.event_name == 'workflow_run'
+        run: |
+          if curl -fsS --retry 3 https://daowolf.com/ | cmp -s - deployed/index.html; then
+            echo "daowolf.com serves this build."
+          else
+            echo "::notice::daowolf.com no longer serves this build: a newer deploy replaced it, and its own check runs."
+            echo "replaced=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.served.outputs.replaced != 'true'
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.served.outputs.replaced != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install
+        if: steps.served.outputs.replaced != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/install-chromium
+        if: steps.served.outputs.replaced != 'true'
+
+      - name: Build this commit's pages
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm build && mv dist deployed
+
+      - name: Browser tests against daowolf.com
+        if: steps.served.outputs.replaced != 'true'
+        run: pnpm e2e
+        env:
+          BASE_URL: https://daowolf.com # astro.config.mjs `site`
+          SITE_DIST: deployed
+
+      # The tool journeys four more times each, with no retries: races between a tool and the site's global
+      # rules (smooth scrolling, sticky offsets) can pass a single run and fail one in four.
+      - name: Tool journeys, repeated
+        if: success() && steps.served.outputs.replaced != 'true'
+        run: pnpm exec playwright test e2e/tools.spec.ts --repeat-each 4 --retries 0
+        env:
+          BASE_URL: https://daowolf.com
+          SITE_DIST: deployed
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-browser-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

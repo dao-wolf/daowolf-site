@@ -1,0 +1,195 @@
+{
+  "schema": 2,
+  "pack": "initiative-playbook",
+  "sample": true,
+  "title": "Saved searches for a booking app (fictional sample)",
+  "statement": "Help returning customers pick up where they left off, so more of them come back to book",
+  "created": "2026-10-06",
+  "items": {
+    "g-idea-outcomes": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "PM",
+      "comments": []
+    },
+    "g-idea-stakeholders": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [
+        "recommended"
+      ],
+      "owner": "EM",
+      "comments": []
+    },
+    "g-idea-success": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "a-idea-kick-off": {
+      "agreed": "yes",
+      "signals": [
+        "energy"
+      ],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "a-idea-product-backlog": {
+      "agreed": "no",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-problem-users": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "Designer",
+      "comments": []
+    },
+    "g-problem-use-cases": {
+      "agreed": "yes",
+      "signals": [
+        "confused"
+      ],
+      "markers": [],
+      "owner": "",
+      "comments": [
+        {
+          "at": "2026-10-06T09:00:00.000Z",
+          "text": "Does a saved search keep the filters, or just the destination?"
+        }
+      ]
+    },
+    "a-problem-brainstorming": {
+      "agreed": "yes",
+      "signals": [
+        "no-engagement"
+      ],
+      "markers": [],
+      "owner": "",
+      "comments": [
+        {
+          "at": "2026-10-06T10:30:00.000Z",
+          "text": "The payments team haven't joined either brainstorm yet."
+        }
+      ]
+    },
+    "a-problem-journey": {
+      "agreed": "yes",
+      "signals": [
+        "energy"
+      ],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-solution-threat-model": {
+      "agreed": "yes",
+      "signals": [
+        "confused"
+      ],
+      "markers": [
+        "secure"
+      ],
+      "owner": "",
+      "comments": [
+        {
+          "at": "2026-10-06T11:00:00.000Z",
+          "text": "Who owns saved-search data once a customer deletes their account?"
+        }
+      ]
+    },
+    "g-idea-hypothesis": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-idea-purpose": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-idea-problem": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-idea-value": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "a-idea-opportunity-canvas": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "a-idea-unknowns": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-problem-scope": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-problem-success": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-problem-raid": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [
+        "secure"
+      ],
+      "owner": "",
+      "comments": []
+    },
+    "a-problem-insights": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "a-problem-hmw": {
+      "agreed": "yes",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    },
+    "g-solution-test-strategy": {
+      "agreed": "no",
+      "signals": [],
+      "markers": [],
+      "owner": "",
+      "comments": []
+    }
+  }
+}

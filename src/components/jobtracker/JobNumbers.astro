@@ -1,0 +1,174 @@
+---
+// The score: a line, a bar with one cell per application (in key order), a key, four tiles and the definition of a
+// reply. Every number is worked out in jobViz.ts. The emojis are decoration (aria-hidden): the words carry the
+// meaning, and the key is the text version of the bar.
+import { score } from "../../data/jobViz"
+import type { JobSearch } from "../../data/jobSearch"
+
+const { data } = Astro.props as { data: JobSearch }
+const s = score(data)
+// A tile's title, split so its last word and its emoji can stay on one line on a phone
+const split = (label: string) => {
+  const i = label.lastIndexOf(" ")
+  return { head: label.slice(0, i + 1), last: label.slice(i + 1) }
+}
+---
+
+<section class="job-score" id="score">
+  <h2>The score so far</h2>
+  <p class="job-line">{s.line.map(p => typeof p === "string" ? p : <b class="job-key">{p.n}</b>)}</p>
+  {s.cells.length > 0 && (
+    <div class="job-bar" aria-hidden="true">
+      {s.cells.map(kind => <i class={`job-cell job-cell-${kind}`}></i>)}
+    </div>
+  )}
+  {s.key.length > 0 && (
+    <ul class="job-score-key">
+      {s.key.map(k => (
+        <li><i class={`job-swatch job-cell-${k.kind}`} aria-hidden="true"></i><span aria-hidden="true">{k.emoji}</span> <b>{k.n}</b> {k.text}</li>
+      ))}
+    </ul>
+  )}
+  <dl class={`job-tiles job-tiles-${s.tiles.length}`}>
+    {s.tiles.map(t => (
+      <div class="job-tile">
+        <dt>{split(t.label).head}<span class="job-tile-end">{split(t.label).last} <span aria-hidden="true">{t.emoji}</span></span></dt>
+        <dd class="job-value">{t.value} <small>{t.unit}</small></dd>
+        <dd class="job-note-text">{t.note}</dd>
+      </div>
+    ))}
+  </dl>
+  {s.replies && <p class="job-def">{s.replies}</p>}
+</section>
+
+<style>
+  .job-score {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--job-radius-card);
+    margin: 2rem 0 0;
+    padding: clamp(1rem, 4vw, 2rem);
+  }
+  h2 {
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-line {
+    color: var(--text-primary);
+    font-size: var(--job-size-answer);
+    line-height: 1.4;
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-key {
+    color: var(--accent-secondary);
+    font-weight: inherit;
+  }
+  /* A flexible row of cells: 57 of them still fit a phone, narrow as they are */
+  .job-bar {
+    display: flex;
+    gap: 2px;
+    margin: var(--job-space-2) 0 var(--job-space-3);
+  }
+  .job-cell {
+    border-radius: 2px;
+    flex: 1 1 0;
+    height: 1.6rem;
+    min-width: 0;
+  }
+  .job-cell-rejected {
+    background: var(--accent-primary);
+  }
+  .job-cell-flight {
+    background: var(--accent-secondary);
+  }
+  .job-cell-lost {
+    background: var(--text-muted);
+  }
+  .job-cell-withdrawn {
+    background: var(--text-secondary);
+  }
+  .job-cell-accepted {
+    background: var(--text-primary);
+  }
+  .job-score-key {
+    color: var(--job-text-note);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--job-size-note);
+    gap: var(--job-space-2) var(--job-space-5);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .job-score-key b {
+    color: var(--text-primary);
+  }
+  .job-swatch {
+    border-radius: 2px;
+    display: inline-block;
+    height: 0.7rem;
+    margin-right: 0.35rem;
+    width: 0.7rem;
+  }
+  /* The tiles: one strip with thin dividers, and one shape for every value (a big token, a small unit) */
+  .job-tiles {
+    display: grid;
+    gap: var(--job-space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    margin: var(--job-space-5) 0 0;
+  }
+  /* Subgrid: every tile's label, value and note line up across a row, whatever the note's length */
+  .job-tile {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--job-radius-inner);
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    padding: var(--job-space-4);
+    row-gap: var(--job-space-1);
+  }
+  dt {
+    color: var(--text-primary);
+    font-size: var(--job-size-label);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  dd {
+    margin: 0;
+  }
+  .job-value {
+    color: var(--accent-secondary);
+    font-size: var(--job-size-value);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  .job-value small {
+    font-size: var(--job-size-unit);
+    font-weight: 600;
+  }
+  /* On a phone the tiles are narrow: a title never leaves its emoji alone on a line, and a value keeps its number
+     and unit together (the page's phone breakpoint is 600px, as in the charts). A tile is then at least 13rem wide,
+     which holds "100 applications" inside its padding, so a phone shows one tile per row until two fit. */
+  @media (max-width: 600px) {
+    .job-tile-end,
+    .job-value {
+      white-space: nowrap;
+    }
+    .job-tiles {
+      grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    }
+  }
+  .job-note-text {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    line-height: 1.4;
+  }
+  .job-def {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    line-height: 1.5;
+    margin: var(--job-space-4) 0 0;
+  }
+</style>

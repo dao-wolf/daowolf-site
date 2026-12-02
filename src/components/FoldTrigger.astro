@@ -1,0 +1,80 @@
+---
+/**
+ * A phrase inside a sentence that folds out a <FoldOut panel id="..."> after it. `for` is the panel's id. Without
+ * JavaScript it is an ordinary link to that paragraph, which then shows (see FoldOut.astro for the pair). The
+ * script makes it a button: closed by default, a click opens the panel and a second click folds it away. It stays an
+ * <a>, so a long phrase wraps over lines like any link.
+ */
+interface Props {
+  for: string
+}
+
+const { for: panelId } = Astro.props
+---
+
+<a class="fold-trigger" href={`#${panelId}`} data-fold-trigger><slot /></a>
+
+<script>
+  function setUp(link: HTMLAnchorElement) {
+    const panel = document.getElementById(link.hash.slice(1))
+    if (!panel) return
+    link.setAttribute("role", "button")
+    link.setAttribute("aria-controls", panel.id)
+    link.setAttribute("aria-expanded", String(!panel.hidden))
+    const toggle = () => {
+      // The panel is the truth, so any number of triggers for it stay in step
+      panel.hidden = !panel.hidden
+      document
+        .querySelectorAll(`[data-fold-trigger][aria-controls="${panel.id}"]`)
+        .forEach(other => other.setAttribute("aria-expanded", String(!panel.hidden)))
+      // The paragraph can open below the screen (it may sit after a code sample): bring it into view, no further
+      if (!panel.hidden) panel.scrollIntoView({ block: "nearest" })
+    }
+    link.addEventListener("click", event => {
+      event.preventDefault()
+      toggle()
+    })
+    // A link answers Enter; a button also answers Space
+    link.addEventListener("keydown", event => {
+      if (event.key !== " ") return
+      event.preventDefault()
+      toggle()
+    })
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>("[data-fold-trigger]").forEach(setUp)
+</script>
+
+<style>
+  .fold-trigger {
+    color: var(--accent-secondary);
+    text-decoration: underline dashed;
+    text-underline-offset: 3px;
+    /* global.css fades every property of a link, which would also fade the focus ring in. */
+    transition: none;
+  }
+
+  /* The arrow only once the script has made it a button: before that it is just a link. The second line of each pair
+     gives the arrow an empty text alternative, so it is not read as part of the name; a browser that doesn't know
+     it keeps the first. */
+  .fold-trigger[aria-expanded]::after {
+    content: "\00a0\25be";
+    content: "\00a0\25be" / "";
+    font-size: 0.85em;
+  }
+
+  .fold-trigger[aria-expanded="true"]::after {
+    content: "\00a0\25b4";
+    content: "\00a0\25b4" / "";
+  }
+
+  .fold-trigger:hover {
+    color: var(--text-primary);
+  }
+
+  .fold-trigger:focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+</style>

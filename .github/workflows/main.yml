@@ -1,0 +1,375 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: jobs get a read-only token unless they ask for more.
+permissions:
+  contents: read
+
+jobs:
+  # Safety net for PRs - pre-commit hooks should catch issues locally first
+  validate:
+    name: Validate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Every action is pinned to a full commit SHA; the comment names its release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Check PR is up-to-date with main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::PR branch is not up-to-date with main. Please rebase or merge main into your branch."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Fails a PR that changes dependencies while the lockfile holds a version
+      # with a high or critical advisory, e.g. a branch that kept its own stale
+      # lockfile after a security fix landed. PRs that don't touch dependencies
+      # skip it, so a newly published advisory doesn't block them (Dependabot
+      # alerts cover that). If the audit service is down this fails: re-run it.
+      # To let one advisory through, list it under auditConfig.ignoreGhsas in
+      # pnpm-workspace.yaml.
+      - name: Audit dependencies
+        run: |
+          if git diff --quiet origin/main...HEAD -- package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc; then
+            echo "No dependency changes, so no audit."
+          else
+            pnpm audit --audit-level=high
+          fi
+
+      # Each temporary exception in pnpm-workspace.yaml says when it can go ("Delete after 2026-11-03T01:00Z").
+      # Warn on every PR once that time has passed, so none outlives its reason. A warning, not a failure.
+      - name: Check for expired exceptions
+        run: |
+          awk -v now="$(date -u +%Y-%m-%dT%H:%MZ)" 'match($0, /Delete after [0-9-]+T[0-9:]+Z/) {
+            when = substr($0, RSTART + 13, RLENGTH - 13)
+            if (when < now) printf "::warning file=pnpm-workspace.yaml,line=%d::Expired at %s: delete this exception.\n", NR, when
+          }' pnpm-workspace.yaml
+
+      # astro check also covers .astro files, but only tsc reports tsconfig errors
+      # (e.g. TypeScript 6 deprecating baseUrl), which block the pre-commit hook.
+      - name: Astro check
+        run: pnpm astro check
+
+      - name: Type check
+        run: pnpm type-check
+
+      # lint-staged only checks staged files; these check the whole repo, so a
+      # commit made with --no-verify is caught too.
+      - name: Lint CSS
+        run: pnpm lint:css
+
+      - name: Check formatting
+        run: pnpm exec prettier --check .
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+  # The PR's own build in a real browser, with its embedded tools (e2e/README.md). Runs alongside Validate.
+  browser:
+    name: Browser tests
+    if: github.event_name == 'pull_request'
+    # Pinned: ubuntu-latest is moving to Ubuntu 26, which Playwright 1.56's --with-deps may not know.
+    runs-on: ubuntu-24.04
+    # Room for one slow-mirror run that has to download the package files: up to 9 min, plus 3 for the tests.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0 # origin/main, for the consent check below
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/install-chromium
+
+      # Without GA_TRACKING_ID, like every PR build: no analytics tag.
+      - name: Build
+        run: pnpm build
+
+      - name: Browser tests
+        run: pnpm e2e
+
+      # The analytics banner is only in a build with GA_TRACKING_ID, so the step above skips
+      # e2e/consent.spec.ts. A PR that touches the banner or what it runs on gets a second build with a made-up
+      # ID and the consent tests; fixtures.ts answers every Google call. Other PRs skip it, to save CI minutes.
+      - name: Does this PR touch the analytics banner?
+        id: consent
+        run: |
+          if git diff --quiet origin/main...HEAD -- \
+            src/layouts/Layout.astro src/components/AnalyticsConsent.astro src/styles/global.css \
+            src/pages/index.astro src/pages/privacy.astro \
+            e2e/consent.spec.ts e2e/fixtures.ts e2e/global-setup.ts e2e/checks.ts e2e/site.ts playwright.config.ts \
+            astro.config.mjs package.json pnpm-lock.yaml pnpm-workspace.yaml .github/workflows/main.yml; then
+            echo "No banner-related changes, so no consent tests."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Consent tests, on a build with a made-up analytics ID
+        if: steps.consent.outputs.run == 'true'
+        env:
+          GA_TRACKING_ID: G-TEST000000
+          CONSENT_REQUIRED: 1 # consent.spec.ts: no banner fails instead of skipping
+        run: |
+          pnpm build
+          grep -q 'id="analytics-consent"' dist/index.html || { echo "::error::The build has no analytics banner."; exit 1; }
+          pnpm preview --port 4399 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4399/
+          BASE_URL=http://localhost:4399 pnpm exec playwright test e2e/consent.spec.ts
+
+      # The report holds each failed test's trace: download it and run `pnpm exec playwright show-report <folder>`.
+      - name: Upload the report
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # Build and deploy are separate jobs: npm dependencies run here, in a job that
+  # can't request an OIDC token, and only the built site reaches the deploy job.
+  build:
+    name: Build
+    # Runs on pushes to main, or from "Run workflow" on main.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # No permissions block: the top-level read-only token, without id-token.
+    # One build at a time, so each run's Deploy queues in push order and an older
+    # commit never deploys over a newer one. It has its own group because sharing
+    # deploy-production would let a queued build cancel a pending deploy.
+    concurrency:
+      group: build-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+        env:
+          GA_TRACKING_ID: ${{ secrets.GA_TRACKING_ID }}
+
+      # Analytics went missing unnoticed once (Gatsby → Astro); fail the deploy if the tag isn't in the build.
+      - name: Verify Google Analytics tag
+        run: |
+          case "$GA_TRACKING_ID" in
+            "") echo "::warning::GA_TRACKING_ID secret is empty, so this deploy has no Google Analytics." ;;
+            G-*) ;;
+            *) echo "::warning::GA_TRACKING_ID doesn't look like a GA4 measurement ID (G-...)." ;;
+          esac
+          pnpm vitest run src/tests/Analytics.test.ts
+        env:
+          GA_TRACKING_ID: ${{ secrets.GA_TRACKING_ID }}
+
+      - name: Upload the built site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          # Keep dotfiles (e.g. a future .well-known/): the deploy syncs with --delete,
+          # so anything left out of the artifact would be removed from the bucket.
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy
+    needs: build
+    # Runs on pushes to main, or from "Run workflow" on main, once the repository variable DEPLOY_ENABLED is
+    # "true". Until then only Build runs, so a new copy of this repository cannot deploy by accident.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # The "production" environment (created in the repository settings, limited to main) puts its name in the OIDC
+    # token's subject, so the AWS trust policy can allow this job and no other.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
+    # One deploy at a time, so one run's delete step never removes files another run has just uploaded.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    # The role, bucket and distribution are repository secrets, because this repository is public and GitHub
+    # prints a variable's value in the logs but masks a secret's. Only the region is a variable.
+    env:
+      BUCKET: ${{ secrets.S3_BUCKET }}
+      DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      # A re-run of an older run's Deploy, after a newer one has gone live, would upload that older build with
+      # --delete and roll the site back. A first attempt can't: builds and deploys run one at a time, in
+      # push order. So a re-run deploys only while its commit is still main's newest, and fails otherwise. It
+      # runs first, so a refused re-run never asks for AWS credentials.
+      - name: Refuse to redeploy an older commit
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on to ${head:0:7}, so re-running this older deploy would roll the site back. To put an older version live, revert it on main."
+            exit 1
+          fi
+          echo "This is still main's newest commit, so the re-run deploys."
+
+      # DEPLOY_ENABLED switches the job on; the region and the secrets must be set too.
+      - name: Check the deploy settings are set
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          # The role's unique ID is a secret only so that it is masked: the AWS sign-in step prints it after
+          # "Authenticated as assumedRoleId".
+          ROLE_ID: ${{ secrets.AWS_ROLE_ID }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: |
+          [ -z "$ROLE_ID" ] || echo "::add-mask::$ROLE_ID"
+          # The role's name is the last part of its ARN. An AWS error message can print it.
+          [ -z "$ROLE_ARN" ] || echo "::add-mask::${ROLE_ARN##*/}"
+          missing=()
+          [ -n "$ROLE_ARN" ] || missing+=(AWS_ROLE_ARN)
+          [ -n "$ROLE_ID" ] || missing+=(AWS_ROLE_ID)
+          [ -n "$REGION" ] || missing+=(AWS_REGION)
+          [ -n "$BUCKET" ] || missing+=(S3_BUCKET)
+          [ -n "$DISTRIBUTION_ID" ] || missing+=(CLOUDFRONT_DISTRIBUTION_ID)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Set these before deploying: ${missing[*]}. AWS_REGION is a repository variable; the others are repository secrets."
+            exit 1
+          fi
+
+      # Only the build job's output, plus the smoke test's one script: no pnpm, no npm code in the job that
+      # holds AWS credentials.
+      - name: Download the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+
+      # The delete step removes anything not in dist/, so stop before AWS if the artifact isn't the site.
+      - name: Check the downloaded site
+        run: |
+          if [ ! -f dist/index.html ]; then
+            echo "::error::dist/index.html is missing from the site artifact, so nothing was deployed."
+            exit 1
+          fi
+
+      # The smoke test's tool checks: scripts/smoke-tools.mjs from this commit and no other file. It imports
+      # Node's built-ins only (a test enforces it), so nothing is installed. Checked out before the AWS
+      # credentials exist, into its own folder so it can't touch dist/.
+      - name: Check out the smoke-test script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: smoke
+          sparse-checkout: scripts/smoke-tools.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # Short-lived credentials via OpenID Connect: no AWS keys are stored in GitHub.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          # Off by default: an AccessDenied message would print the account number.
+          mask-aws-account-id: true
+          role-session-name: daowolf-site-${{ github.run_id }}
+
+      # Upload first and delete last: until the invalidation completes, pages still cached
+      # at the edge can reference files that this build no longer has.
+      # sync uploads a file when its size differs or the local copy is newer than the one in S3.
+      # download-artifact doesn't restore file times, so every deploy re-uploads every file,
+      # and with it the Cache-Control below.
+      # Files in _astro/ have a content hash in their name, and files in tools/ sit in a folder
+      # named after their package version, so an address never changes content:
+      # browsers and CloudFront can keep them for a year. They go first, so a new page never
+      # references an asset that isn't uploaded yet.
+      - name: Upload hashed and versioned assets to S3
+        run: |
+          aws s3 sync dist "s3://$BUCKET" --no-progress --exclude "*" --include "_astro/*" --include "tools/*" \
+            --cache-control "public, max-age=31536000, immutable"
+
+      # Pages, feeds, the sitemap, robots.txt, favicons and the other files keep their name when
+      # they change, so browsers must check for a newer version before reusing a copy.
+      - name: Upload pages and other files to S3
+        run: |
+          aws s3 sync dist "s3://$BUCKET" --no-progress --exclude "_astro/*" --exclude "tools/*" \
+            --cache-control "public, max-age=0, must-revalidate"
+
+      - name: Invalidate CloudFront and wait
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
+            --paths "/*" --query Invalidation.Id --output text)
+          echo "Invalidation $id created; waiting for it to complete."
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"
+
+      # Everything is already uploaded, so this sync only removes files that are no longer in the build.
+      # Each file is older than the copy just uploaded, so it re-uploads nothing and keeps its Cache-Control.
+      - name: Delete superseded files from S3
+        run: aws s3 sync dist "s3://$BUCKET" --delete --no-progress
+
+      # Check that daowolf.com now serves this build with the Cache-Control headers set above. It runs last, so it
+      # also catches the delete step removing a stylesheet the live home page still uses.
+      - name: Smoke-test the live site
+        env:
+          SITE_URL: https://daowolf.com # astro.config.mjs `site`
+        run: |
+          page="$RUNNER_TEMP/home.html"
+          code=$(curl -sS --retry 3 -o "$page" -w '%{http_code}' "$SITE_URL/")
+          if [ "$code" != 200 ]; then
+            echo "::error::$SITE_URL/ answered $code, not 200."
+            exit 1
+          fi
+          asset=$(grep -o '/_astro/[^"]*\.css' "$page" | head -n 1)
+          if [ -z "$asset" ] || [ ! -f "dist$asset" ]; then
+            echo "::error::$SITE_URL/ isn't serving this build: its stylesheet (${asset:-none found}) isn't one of the files just deployed."
+            exit 1
+          fi
+          curl -fsSI --retry 3 "$SITE_URL/" | grep -qi '^cache-control:.*must-revalidate' ||
+            { echo "::error::$SITE_URL/ has no Cache-Control header with must-revalidate."; exit 1; }
+          curl -fsSI --retry 3 "$SITE_URL$asset" | grep -qi '^cache-control:.*immutable' ||
+            { echo "::error::$SITE_URL$asset has no Cache-Control header with immutable."; exit 1; }
+          echo "$SITE_URL/ serves this build ($asset), with the expected Cache-Control headers."
+          # Each tool's page (whichever page in dist loads it), any redirect page to it, and every file in
+          # dist/tools/: 200, the right Cache-Control and the same bytes as dist. One line per check.
+          # env -i gives it an empty environment: no AWS credentials and no OIDC token request variables.
+          env -i PATH="$PATH" node smoke/scripts/smoke-tools.mjs "$SITE_URL" dist

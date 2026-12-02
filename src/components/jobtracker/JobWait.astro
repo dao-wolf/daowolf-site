@@ -1,0 +1,120 @@
+---
+// Heard nothing. Is it over? Rows of cells, one cell per application still without a first reply after that many
+// days: those that got a reply later, those still in flight and those I gave up on. In flight and given up use the
+// score bar's colours. The text beside each row is the text version of its cells.
+import JobSection from "./JobSection.astro"
+import { wait } from "../../data/jobViz"
+import type { JobSearch } from "../../data/jobSearch"
+
+const { data } = Astro.props as { data: JobSearch }
+const w = wait(data)
+const cells = (r: (typeof w.rows)[number]) => [
+  ...Array.from({ length: r.later }, () => "later"),
+  ...Array.from({ length: r.flight }, () => "flight"),
+  ...Array.from({ length: r.gaveUp }, () => "gaveup"),
+]
+---
+
+<JobSection id="wait" question="Heard nothing. Is it over?" answer={w.answer} meaning={w.meaning}>
+  {w.enough && w.rows.length > 0 && (
+    <>
+      <ul class="job-wait-rows">
+        {w.rows.map(r => (
+          <li class="job-wait-row">
+            <p class="job-wait-label"><b>{r.label}</b> <span>({r.total} {r.total === 1 ? "application" : "applications"})</span></p>
+            <div class="job-wait-cells" aria-hidden="true">{cells(r).map(k => <i class={`job-wcell job-wcell-${k}`}></i>)}</div>
+            <p class="job-wait-text">{r.later} got a reply later, <span class="job-wt-flight">{r.flight} still in flight</span>, <span class="job-wt-gaveup">I gave up on {r.gaveUp}</span></p>
+          </li>
+        ))}
+      </ul>
+      <p class="job-caveat">{w.caption}</p>
+    </>
+  )}
+</JobSection>
+
+<style>
+  .job-wait-rows {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--job-space-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* The text beside the cells keeps at least 16rem, so it never squeezes into a narrow column of words */
+  .job-wait-row {
+    align-items: center;
+    column-gap: var(--job-space-4);
+    display: grid;
+    grid-template-columns: 11rem minmax(10rem, 24rem) minmax(16rem, 1fr);
+  }
+  /* Too narrow for all three (11rem + 10rem + 16rem and two 1rem gaps): the text goes under the cells */
+  @container (width < 39rem) {
+    .job-wait-row {
+      grid-template-columns: 11rem minmax(0, 24rem);
+      row-gap: var(--job-space-1);
+    }
+    .job-wait-text {
+      grid-column: 2;
+    }
+  }
+  .job-wait-label,
+  .job-wait-text {
+    font-size: var(--job-size-label);
+    line-height: 1.35;
+    margin: 0;
+  }
+  .job-wait-label b {
+    color: var(--text-primary);
+    display: block;
+    font-weight: 600;
+  }
+  .job-wait-label span {
+    color: var(--job-text-note);
+  }
+  .job-wait-text {
+    color: var(--job-text-note);
+  }
+  .job-wt-flight {
+    color: var(--accent-secondary);
+    font-weight: 700;
+  }
+  .job-wt-gaveup {
+    color: var(--text-primary);
+  }
+  .job-wait-cells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .job-wcell {
+    border-radius: 2px;
+    height: 1.4rem;
+    width: 0.6rem;
+  }
+  .job-wcell-later {
+    background: var(--text-primary);
+  }
+  .job-wcell-flight {
+    background: var(--accent-secondary);
+  }
+  .job-wcell-gaveup {
+    background: var(--text-muted);
+  }
+  .job-caveat {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    line-height: 1.5;
+    margin: var(--job-space-4) 0 0;
+  }
+
+  @media (max-width: 760px) {
+    .job-wait-row {
+      grid-template-columns: 1fr;
+      row-gap: var(--job-space-1);
+    }
+    .job-wait-text {
+      grid-column: auto;
+    }
+  }
+</style>

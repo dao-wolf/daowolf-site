@@ -1,0 +1,46 @@
+---
+/**
+ * Home page with Obsidian Seal theme design
+ * Matches the legacy Gatsby implementation
+ */
+import Layout from '../layouts/Layout.astro';
+import Profile from '../components/Profile.astro';
+import Navigation from '../components/Navigation.astro';
+import Hero from '../components/Hero.astro';
+import CtaSection from '../components/CtaSection.astro';
+import PostsList from '../components/PostsList.astro';
+import { getCollection } from 'astro:content';
+import { AUTHOR_NAME } from '../consts';
+
+// Data that would ideally come from a config or content collection
+const author = {
+    name: AUTHOR_NAME,
+    summary: "Based in London, UK. I help teams build great products and navigate the ever-evolving tech landscape."
+};
+const social = {
+    linkedIn: "daowolf"
+};
+
+// Get latest 3 blog posts
+const allPosts = (await getCollection('blog')).sort(
+	(a: any, b: any) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const seoTitle = "Home | DAO Wolf Den";
+const seoDesc = `Personal website of ${AUTHOR_NAME}. Engineering leadership, technology consulting, and general thoughts.`;
+---
+
+<Layout title={seoTitle} description={seoDesc}>
+    <!-- Slot: Sidebar Content -->
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+
+    <!-- Main Content -->
+    <Hero author={author} social={social} />
+    
+    <PostsList posts={allPosts} limit={3} showViewAll={true} />
+    
+    <CtaSection linkedIn={social.linkedIn} />
+</Layout>

@@ -1,0 +1,121 @@
+---
+/**
+ * The frame every project's card cover is drawn in: a 16:10 SVG on the canvas, with a gold dot grid and a gold
+ * and a vermilion glow. A project's cover is src/components/covers/<slug>.astro, which draws its motif in the
+ * slot with the classes below, so every colour comes from the tokens in global.css (ADR 005).
+ * It's decoration: the card's link already names the project, so the drawing is hidden from screen readers.
+ */
+interface Props {
+    /** Prefixes the ids of the dots and glows, which must be unique on the page */
+    id: string;
+}
+
+const { id } = Astro.props;
+---
+<svg class="cover-art" viewBox="0 0 640 400" aria-hidden="true" focusable="false">
+    <defs>
+        <pattern id={`${id}-dots`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle class="dot" cx="2" cy="2" r="1.2" />
+        </pattern>
+        <radialGradient id={`${id}-gold`} cx="10%" cy="0%" r="70%">
+            <stop class="gold" offset="0" /><stop class="gold off" offset="1" />
+        </radialGradient>
+        <radialGradient id={`${id}-red`} cx="100%" cy="100%" r="75%">
+            <stop class="red" offset="0" /><stop class="red off" offset="1" />
+        </radialGradient>
+    </defs>
+    <rect class="canvas" width="640" height="400" />
+    <rect width="640" height="400" fill={`url(#${id}-dots)`} />
+    <rect width="640" height="400" fill={`url(#${id}-gold)`} />
+    <rect width="640" height="400" fill={`url(#${id}-red)`} />
+    <slot />
+</svg>
+
+<style>
+    /* Text inherits these, so a cover's own classes can override them */
+    .cover-art {
+        display: block;
+        width: 100%;
+        height: 100%;
+        fill: var(--text-primary);
+        font-family: var(--font-mono);
+        font-size: 19px;
+    }
+
+    .canvas {
+        fill: var(--bg-primary);
+    }
+
+    .dot {
+        fill: var(--accent-secondary);
+        opacity: 0.22;
+    }
+
+    .gold {
+        stop-color: var(--accent-secondary);
+        stop-opacity: 0.3;
+    }
+
+    .red {
+        stop-color: var(--accent-primary);
+        stop-opacity: 0.38;
+    }
+
+    .off {
+        stop-opacity: 0;
+    }
+
+    /* The motif's classes, for the covers in src/components/covers/ */
+    .cover-art :global(.line) {
+        fill: none;
+        stroke: var(--accent-secondary);
+        stroke-opacity: 0.55;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+    }
+
+    .cover-art :global(.box) {
+        fill: var(--bg-secondary);
+        stroke: var(--accent-secondary);
+        stroke-opacity: 0.5;
+    }
+
+    .cover-art :global(.hot) {
+        stroke: var(--accent-primary);
+        stroke-opacity: 1;
+        stroke-width: 2;
+    }
+
+    .cover-art :global(.line.hot) {
+        stroke-width: 2.5;
+    }
+
+    .cover-art :global(.middle) {
+        text-anchor: middle;
+        dominant-baseline: central;
+    }
+
+    .cover-art :global(.tag) {
+        fill: var(--accent-secondary);
+        font-size: 17px;
+        font-weight: 500;
+        letter-spacing: 2.5px;
+    }
+
+    .cover-art :global(.muted) {
+        fill: var(--text-secondary);
+    }
+
+    .cover-art :global(.fill-red) {
+        fill: var(--accent-primary);
+    }
+
+    .cover-art :global(.fill-gold) {
+        fill: var(--accent-secondary);
+    }
+
+    .cover-art :global(.on-red) {
+        fill: var(--bg-primary);
+        font-weight: 500;
+    }
+</style>

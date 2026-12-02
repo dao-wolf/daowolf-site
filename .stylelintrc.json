@@ -1,0 +1,53 @@
+{
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "color-named": "never",
+    "color-no-hex": [
+      true,
+      {
+        "message": "❌ Use CSS variables (e.g., var(--text-primary)) instead of hex colors. See src/styles/global.css for available variables."
+      }
+    ],
+    "function-disallowed-list": [
+      ["rgb", "rgba", "hsl", "hsla"],
+      {
+        "message": "❌ Use CSS variables (e.g., var(--bg-primary)) instead of color functions. See src/styles/global.css for available variables."
+      }
+    ],
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global"]
+      }
+    ],
+    "function-linear-gradient-no-nonstandard-direction": true,
+    "function-no-unknown": true,
+    "unit-no-unknown": true,
+    "keyframes-name-pattern": null,
+    "selector-class-pattern": null,
+    "property-no-vendor-prefix": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "alpha-value-notation": null,
+    "color-function-notation": null,
+    "value-keyword-case": null,
+    "selector-not-notation": null,
+    "media-feature-range-notation": null,
+    "declaration-block-single-line-max-declarations": null,
+    "comment-empty-line-before": null,
+    "rule-empty-line-before": null
+  },
+  "ignoreFiles": [
+    "dist/**/*",
+    "node_modules/**/*",
+    ".astro/**/*",
+    "src/normalize.css",
+    "src/styles/global.css",
+    "src/style.css"
+  ],
+  "overrides": [
+    {
+      "files": ["*.astro"],
+      "customSyntax": "postcss-html"
+    }
+  ]
+}

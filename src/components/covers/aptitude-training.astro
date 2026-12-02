@@ -1,0 +1,80 @@
+---
+/**
+ * Aptitude Training's card cover: the countdown at 12:50 of 15:00, and question 8 of the test's 50, which mix
+ * its three sections. Drawn in ProjectCover's frame.
+ */
+import ProjectCover from '../ProjectCover.astro';
+
+// 50 questions in rows of 10: seven answered, the eighth on screen
+const tiles = Array.from({ length: 50 }, (_, i) => ({
+    x: 340 + (i % 10) * 27,
+    y: 92 + Math.floor(i / 10) * 27,
+    state: i < 7 ? "fill-gold" : i === 7 ? "fill-red" : "todo",
+}));
+// 12:50 left of 15:00, as a share of the ring's circumference (2π × 112)
+const ring = 2 * Math.PI * 112;
+const left = (ring * (12 * 60 + 50)) / (15 * 60);
+---
+<ProjectCover id="apt">
+    <defs>
+        <linearGradient id="apt-ring" x1="0" y1="0" x2="1" y2="1">
+            <stop class="ring-gold" offset="0" /><stop class="ring-red" offset="1" />
+        </linearGradient>
+    </defs>
+    <circle class="track" cx="170" cy="210" r="112" />
+    <circle class="clock" cx="170" cy="210" r="112" stroke="url(#apt-ring)"
+            stroke-dasharray={`${left.toFixed(1)} ${ring.toFixed(1)}`} transform="rotate(-90 170 210)" />
+    <text class="middle time" x="170" y="200">12:50</text>
+    <text class="middle muted" x="170" y="242">of 15:00</text>
+    <text class="tag" x="340" y="64">QUESTION 8 OF 50</text>
+    {tiles.map(tile => <rect class={tile.state} x={tile.x} y={tile.y} width="20" height="20" rx="5" />)}
+    <text class="muted part" x="340" y="318">VERBAL</text>
+    <text class="muted part" x="440" y="318">MATHS</text>
+    <text class="muted part" x="530" y="318">SPATIAL</text>
+    <rect class="bar" x="340" y="330" width="64" height="4" rx="2" />
+    <rect class="bar" x="440" y="330" width="53" height="4" rx="2" />
+    <rect class="bar" x="530" y="330" width="74" height="4" rx="2" />
+</ProjectCover>
+
+<style>
+    .ring-gold {
+        stop-color: var(--accent-secondary);
+    }
+
+    .ring-red {
+        stop-color: var(--accent-primary);
+    }
+
+    .track {
+        fill: var(--bg-primary);
+        fill-opacity: 0.6;
+        stroke: var(--bg-secondary);
+        stroke-width: 16;
+    }
+
+    .clock {
+        fill: none;
+        stroke-width: 16;
+        stroke-linecap: round;
+    }
+
+    .time {
+        font-size: 48px;
+        font-weight: 500;
+    }
+
+    .part {
+        font-size: 15px;
+        letter-spacing: 1.5px;
+    }
+
+    .todo {
+        fill: none;
+        stroke: var(--bg-tertiary);
+        stroke-width: 2;
+    }
+
+    .bar {
+        fill: var(--bg-tertiary);
+    }
+</style>

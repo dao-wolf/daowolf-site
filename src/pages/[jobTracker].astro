@@ -1,0 +1,199 @@
+---
+/**
+ * The job tracker (daowolf.com/job-tracker/). It is built only while src/data/job-search.json exists:
+ * getStaticPaths returns no path without it, so there is no page and no sitemap entry. The Career exporter
+ * writes that file through its own PRs. Its menu item (Navigation.astro) exists only while that file does. Its
+ * title, address and description are in src/data/jobTrackerPage.ts. Every visual is built at page-build time, and
+ * the build fails if a total that also appears in the file's stats disagrees with the cards. The section ids
+ * (#pipeline, #flow, #wait, #scatter) stay as they were, so links to them keep working.
+ */
+import { AUTHOR_NAME } from "../consts";
+import Layout from "../layouts/Layout.astro";
+import Profile from "../components/Profile.astro";
+import Navigation from "../components/Navigation.astro";
+import JobIcons from "../components/jobtracker/JobIcons.astro";
+import JobNumbers from "../components/jobtracker/JobNumbers.astro";
+import JobPipeline from "../components/jobtracker/JobPipeline.astro";
+import JobFlow from "../components/jobtracker/JobFlow.astro";
+import JobWait from "../components/jobtracker/JobWait.astro";
+import JobReplies from "../components/jobtracker/JobReplies.astro";
+import JobNotes from "../components/jobtracker/JobNotes.astro";
+import { BOOKING_URL, IMAGE_ALT, JOB_TRACKER_PAGE } from "../data/jobTrackerPage";
+import { loadJobSearch, weekMonthLabel, type JobSearch } from "../data/jobSearch";
+import { checkTotals } from "../data/jobViz";
+
+export function getStaticPaths() {
+  const data = loadJobSearch();
+  return data ? [{ params: { jobTracker: JOB_TRACKER_PAGE.slug }, props: { data } }] : [];
+}
+
+const { data } = Astro.props as { data: JobSearch };
+checkTotals(data);
+const { slug, title, description } = JOB_TRACKER_PAGE;
+---
+
+<Layout title={`${title} | DAO Wolf Den`} description={description} image={`/${slug}/og.png`} imageAlt={IMAGE_ALT}>
+  <Fragment slot="sidebar">
+    <Profile />
+    <Navigation />
+  </Fragment>
+
+  <article class="job-page">
+    <JobIcons />
+    <h1>{title}</h1>
+    <p class="job-byline">{AUTHOR_NAME}, Product Engineering Leader</p>
+    <p class="job-intro">
+      I'm a product engineering leader, so of course my job search has a dashboard: I track what I
+      apply for, what comes back and what I learn, and I share it as I go. You won't see company names, just the
+      industry and the job title, and the numbers come straight from my own tracker.
+    </p>
+    <p class="job-footnote">Updated {weekMonthLabel(data.updated_week)}.</p>
+    <nav class="job-jump" aria-label="On this page">
+      <a href="#pipeline">Where things stand</a>
+      <a href="#flow">How far applications got</a>
+      <a href="#wait">Heard nothing?</a>
+      <a href="#scatter">Is a fast reply a bad sign?</a>
+      {data.notes.length > 0 && <a href="#notes">Weekly notes</a>}
+      <a class="job-jump-book" href="#book">Book a chat</a>
+    </nav>
+
+    <JobNumbers data={data} />
+
+    <JobPipeline data={data} />
+    <JobFlow data={data} />
+    <JobWait data={data} />
+    <JobReplies data={data} />
+
+    {data.notes.length > 0 && (
+      <>
+        <h2 id="notes" class="job-notes-title">Weekly notes</h2>
+        <JobNotes notes={data.notes} />
+      </>
+    )}
+
+    <section class="job-cta" id="book">
+      <h2>Work with me</h2>
+      <p>Got a problem or opportunity I could help with? I'm open to permanent, contract or consultancy work.</p>
+      <a class="btn btn-primary" href={BOOKING_URL}>Book an exploratory chat</a>
+    </section>
+  </article>
+</Layout>
+
+<script>
+  // A readout line for hover, focus and tap on the flow's bands. Vanilla, no library.
+  const show = (e: Event) => {
+    const el = (e.target as Element).closest<HTMLElement>("[data-tip]")
+    const out = el?.closest("section")?.querySelector<HTMLElement>("[data-readout]")
+    if (el && out) out.textContent = el.dataset.tip!
+  }
+  ;["pointerover", "focusin", "click"].forEach(t => document.addEventListener(t, show))
+</script>
+
+<style>
+  /* The page's type scale and spacing: every size below comes from here. 15px is the floor for any sentence;
+     the 13px eyebrow is for uppercase labels and chart ticks only. The note colour is the primary and secondary
+     text colours mixed, so notes read at 8:1 or better. */
+  .job-page {
+    --job-size-eyebrow: 0.8125rem;
+    --job-size-note: 0.9375rem;
+    --job-size-label: 0.9375rem;
+    --job-size-body: 1rem;
+    --job-size-unit: 1.0625rem;
+    --job-size-answer: 1.2rem;
+    --job-size-lead: 1.25rem;
+    --job-size-value: 2.25rem;
+    --job-text-note: color-mix(in srgb, var(--text-primary) 55%, var(--text-secondary));
+    --job-measure: 47ch;
+    --job-space-1: 0.25rem;
+    --job-space-2: 0.5rem;
+    --job-space-3: 0.75rem;
+    --job-space-4: 1rem;
+    --job-space-5: 1.5rem;
+    --job-radius-inner: 12px;
+    --job-radius-card: 20px;
+    --job-radius-pill: 999px;
+    --job-rule: 3px;
+    --job-tap: 44px;
+
+    max-width: 72rem;
+  }
+  .job-page h1 {
+    font-size: clamp(2.1rem, 5vw, 3.1rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    margin: 0.5rem 0 0.75rem;
+  }
+  .job-byline {
+    color: var(--accent-secondary);
+    margin: 0 0 1rem;
+  }
+  .job-notes-title {
+    margin: var(--section-gap) 0 1rem;
+    scroll-margin-top: calc(var(--sticky-top) + 1rem);
+  }
+  .job-intro {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: var(--job-measure);
+  }
+  .job-footnote {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+  }
+  .job-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--job-space-2);
+  }
+  .job-jump a {
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--job-radius-pill);
+    color: var(--text-primary);
+    display: inline-flex;
+    font-size: var(--job-size-note);
+    min-height: var(--job-tap);
+    padding: 0 var(--job-space-4);
+    text-decoration: none;
+  }
+  .job-jump a:hover {
+    background: var(--bg-card-hover);
+  }
+  .job-jump a:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  .job-jump .job-jump-book {
+    border-color: var(--accent-secondary);
+    color: var(--accent-secondary);
+  }
+  .job-cta {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--job-radius-card);
+    margin-top: var(--section-gap);
+    padding: clamp(1.5rem, 6vw, 3rem);
+    scroll-margin-top: calc(var(--sticky-top) + 1rem);
+    text-align: center;
+  }
+  .job-cta h2 {
+    margin-top: 0;
+  }
+  .job-cta p {
+    color: var(--job-text-note);
+    line-height: 1.6;
+    margin: 0 auto 1.5rem;
+    max-width: var(--job-measure);
+  }
+
+  @media (min-width: 769px) {
+    .job-byline {
+      display: none;
+    }
+    .job-intro {
+      font-size: var(--job-size-lead);
+    }
+  }
+</style>

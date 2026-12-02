@@ -1,0 +1,87 @@
+---
+/**
+ * A pill-shaped link: one look for the blog's section navigation and the category pills on the cards. It follows
+ * the Job Tracker page's "On this page" pills (.job-jump in src/pages/[jobTracker].astro): the card background, a
+ * thin border, a 44px tap height and a plain outline when focused. Only tokens from src/styles/global.css.
+ *
+ *  - tone "nav" (the default): white text, as on the Job Tracker. `aria-current` marks the pill you are on.
+ *  - tone "link": gold text and border, for a pill that has to read as a link on a card. People don't see
+ *    tag-style labels as links (GOV.UK), so it also gets an underline on hover and focus.
+ */
+import type { HTMLAttributes } from "astro/types"
+
+interface Props extends HTMLAttributes<"a"> {
+  href: string
+  tone?: "nav" | "link"
+}
+
+const { tone = "nav", class: extra, ...rest } = Astro.props
+---
+
+<a class:list={["pill", `pill-${tone}`, extra]} {...rest}><slot /></a>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    /* Only the colours ease: global.css fades every property of a link, which would also fade the focus ring in. */
+    transition:
+      color var(--transition-fast),
+      border-color var(--transition-fast),
+      background-color var(--transition-fast);
+  }
+
+  .pill:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .pill:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  .pill[aria-current] {
+    border-color: var(--accent-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .pill-link {
+    border-color: var(--accent-secondary);
+    color: var(--accent-secondary);
+  }
+
+  .pill-link:hover,
+  .pill-link:focus-visible {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Forced colours replace the border and background colours that mark the pill you are on: a thicker border stays.
+     Every pill has it, so the one you are on doesn't change the size of the row. */
+  @media (forced-colors: active) {
+    .pill {
+      border-width: 3px;
+    }
+
+    .pill[aria-current] {
+      border-color: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pill {
+      transition: none;
+    }
+  }
+</style>

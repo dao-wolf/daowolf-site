@@ -1,0 +1,811 @@
+/* ============================================
+   Obsidian Theme - Kerge-inspired Design
+   Dark theme with animated elements
+   ============================================ */
+
+/* Import Fonts */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  /* ============================================
+     OBSIDIAN SEAL BRAND PALETTE
+     ============================================ */
+
+  /* Backgrounds - Deep & Premium */
+  --bg-primary: #0b1120; /* Canvas - Main Background */
+  --bg-secondary: #1e293b; /* Surface - Cards/Nav/Modals */
+  --bg-tertiary: #2d3b52; /* Elevated Surface */
+  --bg-card: rgba(30, 41, 59, 0.8);
+  --bg-card-hover: rgba(45, 59, 82, 0.9);
+
+  /* Astro Mappings (for compatibility) */
+  --canvas: var(--bg-primary);
+  --surface: var(--bg-secondary);
+  --elevated: var(--bg-tertiary);
+
+  /* Accent Colors */
+  --accent-primary: #e04f39; /* Vermilion */
+  --accent-secondary: #c5a065; /* Antique Gold */
+  --accent-gradient: linear-gradient(135deg, #e04f39 0%, #c5a065 100%);
+  --accent-glow: rgba(224, 79, 57, 0.3);
+  --accent-glow-subtle: rgba(224, 79, 57, 0.1);
+
+  /* Also map legacy var names to Astro ones used in new components */
+  --vermilion: var(--accent-primary);
+  --antique-gold: var(--accent-secondary);
+  --border-luxury: rgba(197, 160, 101, 0.15);
+  --border-hover: rgba(224, 79, 57, 0.5);
+
+  /* Typography */
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-accent: #e04f39; /* Accent text (Vermilion) */
+  --github-mark: #fff; /* GitHub's logo: white on a dark background (github.com/logos) */
+
+  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  --font-heading: var(--font-display);
+  --font-body: var(--font-display);
+
+  /* Spacing */
+  --sidebar-width: 280px;
+  --content-padding: 3rem;
+  --section-gap: 4rem;
+  /* Where sticky elements stop: use top: var(--sticky-top). 0px, not 0, so it also works in calc().
+     Raised below 768px to clear the fixed menu button. */
+  --sticky-top: 0px;
+  /* The floating menu button (768px and narrower): its size and its distance from the top and left edges.
+     A blog post's stuck section bar keeps its pills clear of it (SectionNav.astro). */
+  --menu-button-size: 48px;
+  --menu-button-inset: 1.5rem;
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Borders */
+  --border-color: rgba(197, 160, 101, 0.15);
+
+  /* Shadows */
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 40px rgba(224, 79, 57, 0.15);
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  scroll-behavior: smooth;
+}
+
+/* Jumps to an anchor are instant for a visitor who asks for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+}
+
+/* Color inheritance - matches production specificity */
+.wrapper p,
+.wrapper span,
+.wrapper li,
+.wrapper td,
+.wrapper th,
+.wrapper label,
+.wrapper div {
+  color: inherit;
+}
+
+a {
+  color: var(--accent-primary);
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+
+a:hover {
+  color: var(--accent-secondary);
+}
+
+/* ============================================
+   Animated Background - Obsidian Seal
+   ============================================ */
+.wrapper::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(
+      ellipse at 20% 20%,
+      rgba(224, 79, 57, 0.06) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 80%,
+      rgba(197, 160, 101, 0.04) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(30, 41, 59, 0.4) 0%,
+      transparent 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Particles */
+.particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent-primary);
+  border-radius: 50%;
+  opacity: 0.3;
+  animation: float-animation 20s infinite ease-in-out;
+}
+
+.particle:nth-child(1) {
+  left: 10%;
+  top: 20%;
+  animation-delay: 0s;
+  animation-duration: 25s;
+}
+.particle:nth-child(2) {
+  left: 20%;
+  top: 80%;
+  animation-delay: 2s;
+  animation-duration: 22s;
+}
+.particle:nth-child(3) {
+  left: 60%;
+  top: 40%;
+  animation-delay: 4s;
+  animation-duration: 28s;
+}
+.particle:nth-child(4) {
+  left: 80%;
+  top: 60%;
+  animation-delay: 6s;
+  animation-duration: 20s;
+}
+.particle:nth-child(5) {
+  left: 90%;
+  top: 10%;
+  animation-delay: 8s;
+  animation-duration: 24s;
+}
+.particle:nth-child(6) {
+  left: 30%;
+  top: 50%;
+  animation-delay: 10s;
+  animation-duration: 26s;
+}
+
+@keyframes float-animation {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.2;
+  }
+  25% {
+    transform: translate(30px, -30px) scale(1.2);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate(-20px, 20px) scale(0.8);
+    opacity: 0.3;
+  }
+  75% {
+    transform: translate(10px, -10px) scale(1.1);
+    opacity: 0.5;
+  }
+}
+
+/* ============================================
+   Component Styles
+   ============================================ */
+
+/* Profile Ring Animation */
+.profile-image-wrapper {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 1.5rem;
+  display: block;
+  box-sizing: border-box;
+}
+
+.profile-image {
+  width: 150px !important;
+  height: 150px !important;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 3px solid var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+  transition: var(--transition-normal);
+  display: block;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-image-wrapper:hover .profile-image {
+  transform: scale(1.05);
+  box-shadow: 0 0 60px rgba(224, 79, 57, 0.3);
+}
+
+.profile-image-ring {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  right: -8px;
+  bottom: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  border-radius: 50%;
+  border: 2px dashed var(--accent-secondary);
+  box-sizing: border-box;
+  opacity: 0.4;
+  animation: spin-animation 30s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spin-animation {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hero Greeting */
+.hero-greeting {
+  display: block; /* Critical for margin/padding to work on span */
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  margin: 0 0 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+/* Typing Animation */
+/* Hero Title - Legacy Size */
+.hero-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 800;
+  margin: 0 0 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.hero-title-highlight {
+  display: inline-block;
+  color: var(--accent-primary); /* Fallback */
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent; /* Required for some browsers to hide the text fill */
+}
+
+/* Typing Animation - used in profile title */
+.typing {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 2px solid var(--accent-primary);
+  animation: blink-animation 0.75s step-end infinite;
+}
+
+@keyframes typing-animation {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes blink-animation {
+  50% {
+    border-color: transparent;
+  }
+}
+
+/* Navigation Links */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem !important; /* Force legacy spacing */
+  padding: 1rem 1.25rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+  border-radius: 12px;
+  transition: var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0;
+  background: var(--accent-gradient);
+  opacity: 0.1;
+  transition: var(--transition-normal);
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  transform: translateX(8px);
+}
+
+.nav-link:hover::before {
+  width: 100%;
+}
+
+.nav-link.active {
+  color: var(--text-accent);
+  background: rgba(224, 79, 57, 0.1);
+}
+
+.nav-link.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 60%;
+  background: var(--accent-gradient);
+  border-radius: 0 4px 4px 0;
+}
+
+/* Social Links */
+.social-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 1.25rem;
+  transition: var(--transition-normal);
+  border: 1px solid var(--border-color);
+}
+
+.social-link:hover {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(224, 79, 57, 0.3);
+}
+
+/* Service Cards */
+.service-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 2rem;
+  transition: var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+.service-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--accent-gradient);
+  opacity: 0;
+  transition: var(--transition-normal);
+}
+
+.service-card:hover {
+  transform: translateY(-8px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-card);
+}
+
+.service-card:hover::before {
+  opacity: 0.05;
+}
+
+/* Post Cards */
+.post-card {
+  display: block;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.75rem;
+  text-decoration: none;
+  transition: var(--transition-normal);
+  color: var(--text-primary);
+}
+
+.post-card:hover {
+  transform: translateX(8px);
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 2rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: var(--transition-normal);
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--accent-gradient);
+  color: rgba(11, 17, 32, 1);
+}
+
+a.btn-primary {
+  color: rgba(11, 17, 32, 1);
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(224, 79, 57, 0.4);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border: 2px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: translateY(-3px);
+}
+
+/* ============================================
+   Layout Structure - Matches Legacy Gatsby
+   ============================================ */
+.wrapper {
+  background-color: var(--bg-primary);
+  min-height: 100vh;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  /* clip, not hidden: hidden makes the wrapper a scroll container that never scrolls, which
+     stops position: sticky working anywhere inside a page, such as an embedded tool's top bar. */
+  overflow-x: clip;
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* Sidebar */
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+/* Content Area */
+.content {
+  flex: 1;
+  /* A flex item defaults to min-width: auto, so one child that can't shrink (a tool's top bar) would widen the
+     whole column past the screen, and .wrapper's overflow-x: clip would cut its right side off */
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  padding: var(--content-padding);
+  position: relative;
+}
+
+/* Mobile Navigation Toggle */
+.mobile-toggle {
+  display: none;
+  position: fixed;
+  top: var(--menu-button-inset);
+  left: var(--menu-button-inset);
+  width: var(--menu-button-size);
+  height: var(--menu-button-size);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 200;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mobile-toggle span {
+  width: 24px;
+  height: 2px;
+  background: var(--text-primary);
+  transition: var(--transition-normal);
+  border-radius: 1px;
+}
+
+/* Sidebar checkbox hack */
+.sidebar-checkbox {
+  display: none;
+}
+
+.sidebar-overlay {
+  display: none;
+}
+
+/* Responsive Layout */
+@media (max-width: 1024px) {
+  .content {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    /* The menu button's bottom edge is at 74px (1.5rem + 48px + borders); this leaves a small gap
+       and lines a stuck bar up with the top of .content (5rem padding below). */
+    --sticky-top: 5rem;
+  }
+
+  .mobile-toggle {
+    display: flex;
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+    transition: var(--transition-normal);
+    width: 280px;
+  }
+
+  .sidebar-checkbox:checked ~ .wrapper .sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar-checkbox:checked ~ .wrapper .mobile-toggle span:nth-child(1) {
+    transform: rotate(45deg) translate(5px, 5px);
+  }
+
+  .sidebar-checkbox:checked ~ .wrapper .mobile-toggle span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .sidebar-checkbox:checked ~ .wrapper .mobile-toggle span:nth-child(3) {
+    transform: rotate(-45deg) translate(5px, -5px);
+  }
+
+  .sidebar-checkbox:checked ~ .wrapper .sidebar-overlay {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 280px; /* Don't cover the sidebar */
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 90;
+  }
+
+  .content {
+    margin-left: 0;
+    padding: 5rem 1.5rem 2rem;
+  }
+}
+
+/* ============================================
+   Profile Styles - Legacy Match
+   ============================================ */
+.profile {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.profile-name {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.profile-title {
+  font-size: 0.95rem;
+  /* color inherits from parent via .wrapper p rule - matches production */
+  font-weight: 500;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ============================================
+   Navigation Styles - Legacy Match
+   ============================================ */
+.nav {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav-item {
+  margin-bottom: 0.5rem;
+}
+
+.nav-icon {
+  font-size: 1.25rem;
+  width: 1.5rem;
+  text-align: center;
+}
+
+/* Social Links Section */
+.social {
+  padding: 1.5rem;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: auto;
+}
+
+/* ============================================
+   Section Styles - Legacy Match
+   ============================================ */
+.section {
+  padding: 2rem 0;
+  margin-bottom: var(--section-gap);
+  animation: fadeInUp 0.6s ease forwards;
+  opacity: 0;
+}
+
+.section:nth-child(1) {
+  animation-delay: 0.1s;
+}
+.section:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.section:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.section:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin: 0 0 2rem;
+  color: var(--text-primary);
+  position: relative;
+  display: inline-block;
+  letter-spacing: -0.02em;
+}
+
+.section-title::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  width: 60px;
+  height: 4px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+}
+
+/* ============================================
+   Footer - Legacy Match
+   ============================================ */
+.footer {
+  padding: 2rem 0;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-top: 4rem;
+}
+
+/* Underlined, so the links aren't told apart by colour alone (axe link-in-text-block). */
+.footer a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  transition: var(--transition-fast);
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--elevated);
+}

@@ -1,0 +1,101 @@
+---
+/**
+ * One stage diagram inside a block <FoldOut>: the picture, a caption and a short note. Pass an imported image
+ * (`import one from "./stage-1.png"`) so Astro sizes it, or a path under public/ with `width` and `height`.
+ * The picture is lazy, so a closed fold-out costs nothing until it is opened, where the browser allows.
+ *
+ * The picture is a plain link to the full-size file (no script), with an "Open full size" hint that is part of the
+ * link, so its accessible name is the picture's alt text followed by the hint. The diagrams are about 1,060px
+ * wide, more than the text column, so small text in them can need the full size.
+ */
+import { Image } from "astro:assets"
+import type { ImageMetadata } from "astro"
+
+interface Props {
+  src: ImageMetadata | string
+  alt: string
+  caption: string
+  width?: number
+  height?: number
+}
+
+const { src, alt, caption, width, height } = Astro.props
+if (typeof src === "string" && (!width || !height))
+  throw new Error(`FoldStage "${caption}" needs a width and a height for a path`)
+// The file as it is, at its own size: the imported image's own file, or the path
+const fullSize = typeof src === "string" ? src : src.src
+---
+
+<figure class="fold-stage">
+  <a class="fold-stage-link" href={fullSize}>
+    {
+      typeof src === "string" ? (
+        <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+      ) : (
+        <Image src={src} alt={alt} width={width} loading="lazy" decoding="async" />
+      )
+    }
+    <span class="fold-stage-hint">Open full size</span>
+  </a>
+  <figcaption>
+    <p class="fold-stage-caption">{caption}</p>
+    <div class="fold-stage-note"><slot /></div>
+  </figcaption>
+</figure>
+
+<style>
+  .fold-stage {
+    margin: 1.25rem 0 0;
+  }
+
+  /* Written as ".fold-stage .fold-stage-link" so they outrank the post's own link rules (.article-content a), which
+     would turn the hint vermilion, too dim on this card. */
+  .fold-stage .fold-stage-link {
+    display: block;
+    color: var(--accent-secondary);
+    text-decoration: none;
+    /* global.css fades every property of a link, which would also fade the focus ring in. */
+    transition: none;
+  }
+
+  .fold-stage .fold-stage-link:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .fold-stage .fold-stage-hint {
+    display: inline-block;
+    margin-top: 0.4rem;
+    color: var(--accent-secondary);
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .fold-stage .fold-stage-link:hover .fold-stage-hint,
+  .fold-stage .fold-stage-link:focus-visible .fold-stage-hint {
+    color: var(--text-primary);
+  }
+
+  .fold-stage :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+  }
+
+  .fold-stage-caption {
+    margin: 0.6rem 0 0;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .fold-stage-note {
+    margin-top: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+</style>

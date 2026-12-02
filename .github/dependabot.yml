@@ -1,0 +1,42 @@
+# Weekly update PRs: one for the SHA-pinned GitHub Actions, and for npm one
+# grouped PR of minor and patch updates plus a separate PR per major update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Covers pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait before proposing a new release, so a compromised one is likely to be
+    # caught and pulled first. Security updates don't wait.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    groups:
+      # Playwright moves only on purpose: all three packages in one PR, merged once its Chromium matches the
+      # one the owner's coding sessions use. Kept out of the weekly group so that one can merge without it. Nothing is
+      # ignored, so security updates still come.
+      playwright:
+        applies-to: version-updates
+        patterns: ["@playwright/test", "playwright", "playwright-core"]
+      # A React major moves React, React DOM and their types together: React 19 with React DOM 18 breaks the
+      # build, and Dependabot otherwise raises each major as its own PR. Minor and patch updates stay in
+      # the weekly group below. Nothing is ignored.
+      react-major:
+        applies-to: version-updates
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["major"]
+      npm-minor-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        exclude-patterns: ["@playwright/test", "playwright", "playwright-core"]
+        update-types: ["minor", "patch"]
+    # No `ignore` for majors: it would also block security updates.

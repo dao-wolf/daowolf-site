@@ -1,0 +1,377 @@
+---
+/**
+ * Section navigation for a long blog post (sketch F): a pill for each H2, a thin progress bar with a dot under
+ * each pill's centre, and a counter. One sticky block at the top of a post with `sectionNav: true`. Without
+ * JavaScript the pills and dots are plain links (CSS only). The highlight, fill and counter come from the small
+ * script below, which uses src/lib/sectionNav.ts; until it runs, the counter is hidden.
+ */
+import PillLink from "./PillLink.astro"
+import type { Section } from "../lib/sectionNav"
+import { counterText, leadingEmoji } from "../lib/sectionNav"
+
+interface Props {
+  sections: Section[]
+  /** Whole minutes to read the post: the counter counts down from this */
+  minutes: number
+}
+
+const { sections, minutes } = Astro.props
+---
+
+<div class="section-nav" data-section-nav data-minutes={minutes}>
+  <nav class="section-nav-bar" aria-label="Sections in this post">
+    <div class="section-nav-scroll" data-scroll>
+      <div class="section-nav-lane" data-lane>
+        <ul class="section-nav-list">
+          {sections.map((section, index) => (
+            <li class="section-nav-item" data-item>
+              {/* The emoji is the heading's own, so a screen reader hears only the short name */}
+              <PillLink class="section-nav-pill" href={`#${section.id}`} data-pill data-index={index}>{leadingEmoji(section.label) && <span class="section-nav-emoji" aria-hidden="true">{leadingEmoji(section.label)} </span>}{section.label.slice(leadingEmoji(section.label).length).trim()}</PillLink>
+              <a class="section-nav-dot" href={`#${section.id}`} tabindex="-1" aria-hidden="true" title={section.title} data-dot></a>
+            </li>
+          ))}
+        </ul>
+        <div class="section-nav-rail" aria-hidden="true"><div class="section-nav-fill" data-fill></div></div>
+      </div>
+    </div>
+    <p class="section-nav-count" data-counter>{counterText(0, sections.length, minutes, false)}</p>
+  </nav>
+</div>
+
+<script>
+  import {
+    counterText,
+    currentIndex,
+    dotsLit,
+    fillWidth,
+    isAtEnd,
+    keepInView,
+    minutesLeft,
+    readProgress,
+  } from "../lib/sectionNav"
+
+  // The reading line sits this far below the bar, plus a little slack: a heading that a click has just scrolled
+  // to (scroll-margin-top leaves GAP below the bar) is then counted as reached.
+  const GAP = 16
+  const SLACK = 8
+  const PILL_PADDING = 16
+
+  function setUp(nav: HTMLElement) {
+    const article = nav.closest<HTMLElement>("article")
+    const body = article?.querySelector<HTMLElement>(".article-content")
+    const scroller = nav.querySelector<HTMLElement>("[data-scroll]")
+    const lane = nav.querySelector<HTMLElement>("[data-lane]")
+    const fill = nav.querySelector<HTMLElement>("[data-fill]")
+    const counter = nav.querySelector<HTMLElement>("[data-counter]")
+    const items = Array.from(nav.querySelectorAll<HTMLElement>("[data-item]"))
+    const pills = Array.from(nav.querySelectorAll<HTMLAnchorElement>("[data-pill]"))
+    const dots = Array.from(nav.querySelectorAll<HTMLElement>("[data-dot]"))
+    if (!article || !body || !scroller || !lane || !fill || !counter) return
+    const headings = pills.map(pill => document.getElementById(decodeURIComponent(pill.hash.slice(1))))
+    if (headings.some(heading => heading === null)) return
+    // The counter is hidden until now: before the script runs, or without it, it would show a frozen "1 of 6".
+    nav.setAttribute("data-ready", "")
+    const tops = () => headings.map(heading => heading!.getBoundingClientRect().top + window.scrollY)
+    const totalMinutes = Number(nav.dataset.minutes) || 1
+
+    let current = -1
+    let kept = -1
+    let rowChanged = false
+    function update() {
+      const scrollY = window.scrollY
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      const atEnd = isAtEnd(scrollY, maxScroll)
+      const style = getComputedStyle(nav!)
+      const barHeight = nav!.offsetHeight
+      // A bar that is not sticky (a short screen) scrolls away with the page, so it covers nothing
+      const covered = style.position === "sticky" ? (parseFloat(style.top) || 0) + barHeight : 0
+      const lineOffset = covered + GAP + SLACK
+      const line = scrollY + lineOffset
+      const bodyRect = body!.getBoundingClientRect()
+      const bodyTop = bodyRect.top + scrollY
+      const sectionTops = tops()
+      const index = currentIndex(sectionTops, line, atEnd)
+
+      // Measured to the fraction of a pixel, as the page lays them out: offsetLeft and offsetWidth round to whole
+      // pixels, which could put the fill a fraction past where it ends at the bottom of the post
+      const laneBox = lane!.getBoundingClientRect()
+      const centres = items.map(item => {
+        const box = item.getBoundingClientRect()
+        return box.left - laneBox.left + box.width / 2
+      })
+      const x = fillWidth({
+        line,
+        tops: sectionTops,
+        centres,
+        laneWidth: laneBox.width,
+        bodyTop,
+        endLine: Math.min(bodyTop + bodyRect.height, maxScroll + lineOffset),
+        atEnd,
+      })
+      fill!.style.width = `${x}px`
+      dotsLit(centres, x).forEach((lit, i) => dots[i].toggleAttribute("data-reached", lit))
+
+      const progress = readProgress({
+        scrollY,
+        viewportHeight: window.innerHeight,
+        bodyTop,
+        bodyHeight: bodyRect.height,
+        maxScroll,
+        atEnd,
+      })
+      const text = counterText(index, pills.length, minutesLeft(totalMinutes, progress), atEnd)
+      if (counter!.textContent !== text) counter!.textContent = text
+      nav!.toggleAttribute("data-done", atEnd)
+
+      if (index !== current) {
+        current = index
+        pills.forEach((pill, i) => {
+          if (i === index) pill.setAttribute("aria-current", "location")
+          else pill.removeAttribute("aria-current")
+        })
+      }
+      // On a phone the row of pills scrolls sideways; keep the lit one in view when the section changes, and again
+      // when the row itself changes (a resize, a font arriving), but not while the reader scrolls the row by hand.
+      if (index === kept && !rowChanged) return
+      kept = index
+      rowChanged = false
+      const item = items[index]
+      const target = keepInView(
+        { left: item.offsetLeft, width: item.offsetWidth },
+        { scrollLeft: scroller!.scrollLeft, clientWidth: scroller!.clientWidth },
+        PILL_PADDING
+      )
+      if (target !== null) scroller!.scrollTo({ left: target, behavior: "auto" })
+    }
+
+    // The page keeps clear of the stuck bar for anchors (scroll-padding on <html>): where it sticks (the very top on
+    // a phone) and how tall it is
+    function measure() {
+      const root = document.documentElement.style
+      root.setProperty("--section-nav-height", `${nav.offsetHeight}px`)
+      root.setProperty("--section-nav-top", getComputedStyle(nav).top)
+    }
+
+    let frame = 0
+    const soon = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(update)
+    }
+    const rowMoved = () => {
+      measure()
+      rowChanged = true
+      soon()
+    }
+    window.addEventListener("scroll", soon, { passive: true })
+    window.addEventListener("resize", rowMoved)
+    document.fonts?.ready.then(rowMoved)
+    if ("ResizeObserver" in window) {
+      // The bar changing size changes the row; the article changing size (a fold-out opening) moves the headings
+      const observer = new ResizeObserver(entries => (entries.some(entry => entry.target === nav) ? rowMoved() : soon()))
+      observer.observe(nav)
+      observer.observe(body)
+    }
+    measure()
+    update()
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-section-nav]").forEach(setUp)
+</script>
+
+<style>
+  .section-nav {
+    position: sticky;
+    top: var(--sticky-top);
+    z-index: 5;
+    margin: 0 0 1.5rem;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section-nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 1rem;
+    padding-block: 0.6rem 0.4rem;
+  }
+
+  /* The pills and the bar scroll sideways together, so each dot stays under its pill. The row takes the bar's full
+     width (the counter has its own line), and the pills only scroll sideways when they don't fit it. */
+  .section-nav-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    /* Room inside the scroller for a pill's focus ring (2px outline at a 2px offset), which would be clipped at its
+       top and sides otherwise; the negative margin gives the room back, so nothing moves. */
+    padding: 4px 4px 0;
+    margin: -4px -4px 0;
+  }
+
+  .section-nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* At least the bar's full width, so the progress rail runs end to end even when the pills don't fill the row */
+  .section-nav-lane {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .section-nav-list {
+    display: flex;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A little narrower than the shared pill, so a post's seven pills fit a wide screen's column whole (728px) */
+  .section-nav-list .section-nav-pill {
+    box-sizing: border-box;
+    justify-content: center;
+    width: 100%;
+    padding-inline: 0.75rem;
+  }
+
+  /* Each item holds its pill and the dot under the pill's centre, so the dots line up without any script. */
+  /* When the pills fit the row, each grows a little to share out the room left over, so the row runs edge to edge
+     like the progress line; when they don't, they keep their own width and the row scrolls. */
+  .section-nav-item {
+    position: relative;
+    flex: 1 0 auto;
+    padding-bottom: 1.5rem;
+  }
+
+  .section-nav-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.55rem;
+    height: 6px;
+    margin-bottom: -3px;
+    border-radius: 3px;
+    background: var(--bg-secondary);
+    /* The bar must never catch a tap meant for a dot above it. */
+    pointer-events: none;
+  }
+
+  .section-nav-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  }
+
+  .section-nav-dot {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: 0.55rem;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin: 0 0 -9px -9px;
+    border: 2px solid var(--bg-primary);
+    border-radius: 50%;
+    background: var(--bg-tertiary);
+    transition: background-color var(--transition-fast);
+  }
+
+  .section-nav-dot::after {
+    /* A bigger area to tap than the dot itself */
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  .section-nav-dot[data-reached] {
+    background: var(--accent-secondary);
+  }
+
+  /* Its own line, right under the end of the progress rail, as the rail's caption */
+  .section-nav-count {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Hidden, but still taking its room, until the script has taken over */
+  .section-nav:not([data-ready]) .section-nav-count {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .section-nav-dot {
+      transition: none;
+    }
+  }
+
+  /* Forced colours (Windows high contrast) replace the backgrounds, which are all that show how far you have read:
+     give the bar, the fill and the dots system colours, which stay. */
+  @media (forced-colors: active) {
+    .section-nav-rail {
+      background: GrayText;
+    }
+
+    .section-nav-fill {
+      background: Highlight;
+    }
+
+    .section-nav-dot {
+      border-color: Canvas;
+      background: GrayText;
+    }
+
+    .section-nav-dot[data-reached] {
+      background: Highlight;
+    }
+  }
+
+  /* On a short screen (zoomed in, or a phone on its side) a sticky bar would cover most of it. */
+  @media (max-height: 30rem) {
+    .section-nav {
+      position: static;
+    }
+  }
+
+  /* The pill is a flex box, which drops the space after the emoji, so the gap comes from a margin */
+  .section-nav-emoji {
+    margin-inline-end: 0.35em;
+  }
+
+  /* Where the menu button floats in the top left corner (768px and narrower), once the script runs, the bar is the
+     post's header from the start: the page drops its top padding (kept there to clear the button), so the bar sits at
+     the very top and sticks there. Its band reaches both edges, its pills sit on the menu button's row, clear of the
+     button, and the counter line goes, so it takes about 100px instead of 190. Nothing moves under the button as the
+     page scrolls, and nothing changes when the bar sticks. Without the script it sticks under the button as before.
+     While the cookie banner shows above the post (a first visit, or "Cookie settings"), the page keeps its top padding,
+     so the banner clears the button; the bar then sticks at the top once scrolled to. */
+  @media (max-width: 768px) and (min-height: 30rem) {
+    :global(.content:has(.section-nav[data-ready]):not(:has(> .consent:not([hidden])))) {
+      padding-top: 0;
+    }
+
+    .section-nav[data-ready] {
+      top: 0;
+      margin-inline: calc(50% - 50vw);
+      padding-inline: calc(50vw - 50%);
+    }
+
+    .section-nav[data-ready] .section-nav-bar {
+      padding-top: var(--menu-button-inset);
+      padding-left: calc(var(--menu-button-size) + 0.75rem);
+    }
+
+    .section-nav[data-ready] .section-nav-count {
+      display: none;
+    }
+  }
+</style>

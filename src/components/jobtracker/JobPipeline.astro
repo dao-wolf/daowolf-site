@@ -1,0 +1,245 @@
+---
+// Stage switching without JavaScript (radio buttons): pick a stage, see its applications. Long stages show six at a
+// time behind a "Show 6 more" rocket button; without JavaScript every card shows and the button stays hidden.
+import JobSection from "./JobSection.astro"
+import JobCard from "./JobCard.astro"
+import { pipeline } from "../../data/jobViz"
+import { BOOKING_URL } from "../../data/jobTrackerPage"
+import type { JobSearch } from "../../data/jobSearch"
+
+const { data } = Astro.props as { data: JobSearch }
+const { columns, answer, meaning } = pipeline(data)
+const PAGE = 6
+---
+
+<JobSection id="pipeline" question="Where does each application stand?" answer={answer} meaning={meaning}>
+  <fieldset class="job-pl">
+    <legend class="job-sr">Choose a stage</legend>
+    <p class="job-instruction">Pick a stage to see the applications that have got no further.</p>
+    {columns.map(col => <input type="radio" name="job-stage" id={`pl-${col.key}`} checked={col.key === "interview"} />)}
+    <p class="job-caption">Furthest stage reached</p>
+    <div class="job-stages">
+      {columns.map(col => <label for={`pl-${col.key}`} class="job-stage"><span class="job-stage-name">{col.label}</span><span class="job-stage-count">{col.cards.length}</span><span class="job-stage-sub">{col.live} still in flight · {col.closed} over</span></label>)}
+    </div>
+    <div class="job-panels">
+      {columns.map(col => (
+        <div class={`job-panel pl-${col.key}`} data-pager={col.cards.length > PAGE ? "" : undefined}>
+          <ul class="job-grid" aria-label={col.key === "applied" ? "Applications that got no further than applying" : `${col.label} applications`}>
+            {col.cards.map(card => <JobCard card={card} />)}
+            {col.key === "offer" && col.cards.length === 0 && (
+              <li class="job-reserve"><a href={BOOKING_URL}><strong>Reserved for the right offer</strong><span>Got a role in mind? Book an exploratory chat.</span></a></li>
+            )}
+          </ul>
+          {col.cards.length > PAGE && (
+            <div class="job-more">
+              <button type="button" data-more hidden><svg class="job-more-rk" aria-hidden="true"><use href="#rk-live" /></svg><span data-label>Show {PAGE} more</span></button>
+              <p data-status aria-live="polite">Showing all {col.cards.length}.</p>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </fieldset>
+</JobSection>
+
+<script>
+  // Paging: show six cards at a time; the new cards' first one takes focus so a keyboard user lands on it.
+  const STEP = 6
+  document.querySelectorAll<HTMLElement>("[data-pager]").forEach(panel => {
+    const cards = [...panel.querySelectorAll<HTMLElement>(".job-card")]
+    const button = panel.querySelector<HTMLButtonElement>("[data-more]")!
+    const label = button.querySelector<HTMLElement>("[data-label]")!
+    const status = panel.querySelector<HTMLElement>("[data-status]")!
+    let shown = STEP
+    const render = () => {
+      cards.forEach((c, i) => (c.hidden = i >= shown))
+      const left = Math.max(0, cards.length - shown)
+      label.textContent = `Show ${Math.min(STEP, left)} more · ${left} left`
+      status.textContent = `Showing ${Math.min(shown, cards.length)} of ${cards.length}`
+      button.hidden = left === 0
+    }
+    button.addEventListener("click", () => {
+      const first = cards[shown]
+      shown += STEP
+      render()
+      first?.focus()
+    })
+    render()
+  })
+</script>
+
+<style>
+  .job-pl {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .job-pl > input {
+    opacity: 0;
+    position: absolute;
+  }
+  .job-instruction {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-caption {
+    color: var(--job-text-note);
+    font-size: var(--job-size-eyebrow);
+    margin: 0 0 0.4rem;
+    text-transform: uppercase;
+  }
+  .job-stages {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-bottom: 1rem;
+  }
+  .job-stage {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.6rem 0.4rem;
+    text-align: center;
+  }
+  .job-stage-name,
+  .job-stage-sub {
+    color: var(--job-text-note);
+    font-size: var(--job-size-label);
+    line-height: 1.25;
+  }
+  .job-stage-sub {
+    font-size: var(--job-size-eyebrow);
+  }
+  .job-stage-count {
+    color: var(--accent-secondary);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .job-panel {
+    display: none;
+  }
+  #pl-applied:checked ~ .job-panels .pl-applied,
+  #pl-screening:checked ~ .job-panels .pl-screening,
+  #pl-interview:checked ~ .job-panels .pl-interview,
+  #pl-final:checked ~ .job-panels .pl-final,
+  #pl-offer:checked ~ .job-panels .pl-offer {
+    display: block;
+  }
+  #pl-applied:checked ~ .job-stages [for="pl-applied"],
+  #pl-screening:checked ~ .job-stages [for="pl-screening"],
+  #pl-interview:checked ~ .job-stages [for="pl-interview"],
+  #pl-final:checked ~ .job-stages [for="pl-final"],
+  #pl-offer:checked ~ .job-stages [for="pl-offer"] {
+    background: var(--accent-gradient);
+    border-color: transparent;
+  }
+  #pl-applied:checked ~ .job-stages [for="pl-applied"] *,
+  #pl-screening:checked ~ .job-stages [for="pl-screening"] *,
+  #pl-interview:checked ~ .job-stages [for="pl-interview"] *,
+  #pl-final:checked ~ .job-stages [for="pl-final"] *,
+  #pl-offer:checked ~ .job-stages [for="pl-offer"] * {
+    color: var(--bg-primary);
+  }
+  #pl-applied:focus-visible ~ .job-stages [for="pl-applied"],
+  #pl-screening:focus-visible ~ .job-stages [for="pl-screening"],
+  #pl-interview:focus-visible ~ .job-stages [for="pl-interview"],
+  #pl-final:focus-visible ~ .job-stages [for="pl-final"],
+  #pl-offer:focus-visible ~ .job-stages [for="pl-offer"] {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  .job-grid {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(3, 1fr);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .job-reserve a {
+    border: 2px dashed var(--accent-secondary);
+    border-radius: 12px;
+    color: var(--text-primary);
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem;
+  }
+  .job-reserve span {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+  }
+  .job-more {
+    margin-top: 1rem;
+  }
+  .job-more button {
+    align-items: center;
+    background: var(--bg-secondary);
+    border: 2px solid var(--accent-secondary);
+    border-radius: 999px;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-weight: 600;
+    gap: 0.5rem;
+    padding: 0.6rem 1.2rem;
+  }
+  .job-more button[hidden] {
+    display: none;
+  }
+  .job-more button:hover {
+    background: var(--bg-tertiary);
+  }
+  .job-more button:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  .job-more-rk {
+    --rk-body: var(--accent-secondary);
+    --rk-fire: var(--accent-primary);
+
+    height: 1.4rem;
+    width: 1.4rem;
+  }
+  .job-more p {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    margin: 0.5rem 0 0;
+  }
+
+  @media (forced-colors: active) {
+    #pl-applied:checked ~ .job-stages [for="pl-applied"],
+    #pl-screening:checked ~ .job-stages [for="pl-screening"],
+    #pl-interview:checked ~ .job-stages [for="pl-interview"],
+    #pl-final:checked ~ .job-stages [for="pl-final"],
+    #pl-offer:checked ~ .job-stages [for="pl-offer"] {
+      border: 3px solid Highlight;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .job-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 400px) {
+    .job-stages {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .job-grid {
+      grid-template-columns: 1fr;
+    }
+    .job-stage-count {
+      font-size: 1.2rem;
+    }
+  }
+</style>

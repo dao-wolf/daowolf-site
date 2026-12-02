@@ -1,0 +1,74 @@
+---
+// The pattern every visual follows: the question as the title, the answer in one bold sentence with its number in
+// the warm accent, what it means in one plain sentence, then the chart (the slot).
+import type { Sentence } from "../../data/jobViz"
+
+const { id, question, answer, meaning } = Astro.props as { id: string; question: string; answer: Sentence; meaning: Sentence }
+---
+
+<section class="job-viz" id={id}>
+  <h2>{question}</h2>
+  <p class="job-answer">{answer.map(p => typeof p === "string" ? p : <b class="job-key">{p.n}</b>)}</p>
+  <p class="job-means"><span>What it means</span> {meaning.map(p => typeof p === "string" ? p : <b class="job-key">{p.n}</b>)}</p>
+  <slot />
+</section>
+
+<style>
+  /* Visually hidden but still read aloud: used for legends and the text version of each chart. left: 0 keeps a wide
+     hidden table from reaching past the right edge of a phone screen. */
+  :global(.job-sr) {
+    clip-path: inset(50%);
+    height: 1px;
+    left: 0;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  /* a hidden table wraps its words, so its narrowest width still fits a phone */
+  :global(table.job-sr) {
+    white-space: normal;
+  }
+  .job-viz {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--job-radius-card);
+    margin: var(--section-gap) 0 0;
+    padding: clamp(1rem, 4vw, 2rem);
+    scroll-margin-top: calc(var(--sticky-top) + 1rem);
+  }
+  h2 {
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-answer {
+    color: var(--text-primary);
+    font-size: var(--job-size-answer);
+    line-height: 1.4;
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-key {
+    color: var(--accent-secondary);
+  }
+  /* The number is a <b>, which is bold unless told otherwise; in the answer it keeps only its gold. */
+  .job-answer .job-key {
+    font-weight: inherit;
+  }
+  /* What it means is the point of each section, so it is a callout: its label on its own line, its sentence in the
+     brightest text colour, a gold rule beside it. */
+  .job-means {
+    border-left: var(--job-rule) solid var(--accent-secondary);
+    color: var(--text-primary);
+    font-size: var(--job-size-body);
+    line-height: 1.6;
+    margin: 0 0 var(--job-space-5);
+    padding: var(--job-space-1) 0 var(--job-space-1) var(--job-space-4);
+  }
+  .job-means span {
+    color: var(--accent-secondary);
+    display: block;
+    font-size: var(--job-size-eyebrow);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+</style>

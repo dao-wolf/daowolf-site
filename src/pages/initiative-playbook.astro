@@ -1,0 +1,338 @@
+---
+/**
+ * Triple Diamond Initiative Playbook: the interactive map (v1 demo).
+ * The playbook itself is a dependency-free web component, served from public/initiative-playbook/
+ * (source of truth: the triple-diamond-playbook repo). It renders only with `enabled`,
+ * which is this page's feature flag. Everything a visitor enters stays in their browser.
+ * Most of the copy is Oleg's own Miroverse template description.
+ */
+import Layout from '../layouts/Layout.astro';
+import Profile from '../components/Profile.astro';
+import Navigation from '../components/Navigation.astro';
+import FlashDeck from '../components/FlashDeck.astro';
+
+const seoTitle = "Triple Diamond Initiative Playbook | DAO Wolf Den";
+const seoDesc = "Map an initiative from a rough idea to running software and see which phases are empty, full or stuck. A v1 demo of the Triple Diamond Initiative Playbook.";
+const imageAlt = "Triple Diamond Initiative Playbook. Map an initiative from a rough idea to running software. See where it's empty, full or stuck. Below, its stages from idea to measure: idea is hot, discovery's two diamonds are warm and cool, and delivery and measure are cold.";
+const miroUrl = "https://miro.com/templates/triple-diamond-initiative-playbook/";
+const linkedInUrl = "https://linkedin.com/in/daowolf";
+const talkUrl = "https://youtu.be/toawJP7uuCc";
+
+const steps = [
+  {
+    emoji: "📋",
+    eyebrow: "Step 1",
+    title: "Copy the playbook template",
+    points: [
+      "Modify the phases to match your organisation's needs, or keep the provided defaults.",
+      "Adjust the milestones to suit your requirements, or leave them as they are.",
+      "Replace the example phase goals and activities with your own content.",
+    ],
+    link: { href: miroUrl, label: "Or copy the Miro template ↗" },
+  },
+  { emoji: "👥", eyebrow: "Step 2", title: "Set up a group session", text: "A small cross-functional group: engineering, product, design, analysis, and whoever else genuinely has a stake." },
+  { emoji: "📝", eyebrow: "Step 3", title: "Write your initiative or idea on a sticky note", text: "For example, \"Add saved searches\"." },
+  {
+    emoji: "💡",
+    eyebrow: "Step 4",
+    title: "Place the sticky notes in the Idea phase",
+    text: "As a group, reframe the initiative as a problem or opportunity statement, for example \"Increase repeat bookings by 10%\".",
+    chips: ["⏱ 5 minutes"],
+  },
+  {
+    emoji: "✅",
+    eyebrow: "Step 5",
+    title: "Decide which recommended outputs are necessary for this initiative",
+    text: "As a group. Indicate agreement using a key or a colour code. It's not necessary to complete all phases in one session.",
+    chips: ["⏱ about 2 minutes per phase"],
+  },
+  {
+    emoji: "🧭",
+    eyebrow: "Step 6",
+    title: "Discuss which practices are most likely to achieve the desired results and outcomes",
+    text: "As a group, with the same key or colour code.",
+    chips: ["⏱ about 2 minutes per phase"],
+  },
+  {
+    emoji: "🙋",
+    eyebrow: "Step 7",
+    title: "Assign owners to each action or practice, and agree timelines",
+    text: "As a group, with the same key or colour code.",
+    chips: ["⏱ about 2 minutes per phase"],
+  },
+  {
+    emoji: "📈",
+    eyebrow: "Step 8",
+    title: "Decide together how and when you'll track progress and update the playbook",
+    chips: ["⏱ about 5 minutes"],
+  },
+  {
+    emoji: "🔁",
+    eyebrow: "Step 9",
+    title: "Give the team a chance to shape the approach",
+    text: "Make sure everyone can give feedback on the activities and contribute to how the playbook evolves. That can be a separate session in a retrospective, or done asynchronously if the team knows the playbook well.",
+  },
+  {
+    emoji: "🤝",
+    eyebrow: "At every stage",
+    title: "Identify your stakeholders and dependencies",
+    text: "We strongly recommend that, no matter how complex the initiative, stakeholders and dependencies are identified and considered at every stage.",
+  },
+];
+
+const otherUses = [
+  { emoji: "🔍", title: "Retrospectives", text: "Map an initiative after the fact and the gaps tend to announce themselves." },
+  { emoji: "🗺️", title: "Mapping your existing practices", text: "One honest picture of how work really flows, rather than how the process document says it does." },
+  { emoji: "🛡️", title: "Audit and assurance", text: "Plot your procedures and controls against the lifecycle stages, so you can show where they actually live." },
+  { emoji: "🌡️", title: "Heat and cold mapping", text: "See where friction concentrates, and where nothing is happening at all. Both tell you something." },
+  { emoji: "👓", title: "Gap analysis", text: "Overlay a lens such as AI, security, quality, accessibility or compliance, then see which phases are covered and which are quietly hoping for the best." },
+  { emoji: "📏", title: "Defining new measures", text: "Once the stages are visible, the gaps between them become measurable: lead time between stages, rework rate, time spent waiting." },
+  { emoji: "⚙️", title: "Optimising the lifecycle", text: "Decide where AI or automation genuinely earns its place, instead of applying it everywhere at once and hoping." },
+  { emoji: "👋", title: "Onboarding", text: "Hand a new joiner the map. Considerably kinder than \"you'll pick it up as you go.\"" },
+];
+
+const tips = [
+  { emoji: "🏷️", title: "Use the emoji legend properly", text: "Over time, the emojis people tag build a heat map of where friction lives. It won't predict your DORA metrics. It tells you where to look." },
+  { emoji: "🔄", title: "Iterate", text: "The loops are there deliberately. Move backwards when you learn something." },
+  { emoji: "❓", title: "Let it surface the unknowns", text: "Most of what goes wrong was never written down anywhere. A shared board gives people somewhere to put the question they'd otherwise keep to themselves." },
+  { emoji: "♻️", title: "Nothing is wasted", text: "Stop an initiative mid-flight and the context and audit trail are still there when you come back to it." },
+];
+---
+
+<Layout title={seoTitle} description={seoDesc} image="/initiative-playbook/og.png" imageAlt={imageAlt}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+
+    <article class="playbook">
+        <header class="intro">
+            <p class="eyebrow"><span class="badge">v1</span> A demo of a tool I'm building</p>
+            <h1>Triple Diamond Initiative Playbook</h1>
+            <p class="lead">
+                As an industry we've spent a decade making our delivery pipelines faster, slicker and more automated.
+                The only problem? A faster pipeline mostly helps you deliver a bad idea to your customers more efficiently.
+            </p>
+            <p>
+                The bottleneck usually isn't the tooling. It's the invisible context gap: the missing bridge between
+                the what and the why. This playbook is a map of that space, from a rough idea through to running
+                software, so a cross-functional group can see the whole value stream in one place. Its purpose is
+                simple: to make the invisible, visible.
+            </p>
+            <div class="actions">
+                <a class="btn btn-primary" href={miroUrl} target="_blank" rel="noopener noreferrer">Use the Miro template ↗</a>
+                <a class="btn btn-secondary" href={linkedInUrl} target="_blank" rel="noopener noreferrer" title="Opens my LinkedIn profile">Share feedback on the playbook ↗</a>
+            </div>
+            <p class="privacy">
+                This is v1: an early, single-player demo of the tool I'm building. It runs entirely in your browser,
+                and nothing you enter is sent anywhere.
+            </p>
+        </header>
+
+        <triple-diamond-playbook
+            class="map"
+            enabled
+            storage-key="daowolf"
+            pack-src="/initiative-playbook/pack.json"
+            sample-src="/initiative-playbook/sample-initiative.json"
+        >
+            <p class="fallback">The interactive playbook needs JavaScript. The full template is on <a href={miroUrl}>Miroverse</a>.</p>
+        </triple-diamond-playbook>
+
+        <section class="block">
+            <h2>How to read it</h2>
+            <p>
+                Pick a phase, then work through its stickies. The pale ones are phase goals, the outcomes you want from
+                that phase. The blue ones are activities, the ways you might get there. Flag each one YES or NO for your
+                initiative, and use the emoji legend to say how it's going. None of it is prescriptive. Your organisation
+                is not my organisation, so change the labels.
+            </p>
+            <p>
+                Heat and cold mapping lets you see where friction concentrates, and where nothing is happening at all.
+                Both tell you something, so there are two maps. The heat and cold map is about the phase goals and
+                activities: which ones you selected, so you can spot the phases that are empty and the ones that are
+                full. The emoji heat map shows where the friction is, from the emojis your team adds.
+            </p>
+        </section>
+
+        <section class="block wide">
+            <h2>How to run a session</h2>
+            <p>Flick through the cards. The mapping itself takes about 15 minutes. It isn't a big ceremony.</p>
+            <FlashDeck label="How to run a session" cards={steps} />
+        </section>
+
+        <section class="block wide">
+            <h2>Other ways to use it</h2>
+            <p>Mapping a live initiative is the obvious use. It isn't the only one.</p>
+            <FlashDeck label="Other ways to use it" cards={otherUses} />
+        </section>
+
+        <section class="block wide">
+            <h2>Tips</h2>
+            <FlashDeck label="Tips" cards={tips} />
+        </section>
+
+        <section class="block">
+            <h2>Who it's for</h2>
+            <p>
+                Engineering leaders, product managers, principal engineers, designers, delivery leads, and anyone else
+                leading from the messy middle. It works best with a small cross-functional group: engineering, product,
+                design, analysis, and whoever else genuinely has a stake.
+            </p>
+        </section>
+
+        <section class="block">
+            <h2>Where it came from</h2>
+            <p>
+                The playbook was co-created at Cazoo with the team's Lead Designer, with Zendesk's Triple Diamond
+                as our springboard. It extends the Double Diamond popularised by the British Design Council, whose
+                diverge-then-converge shape comes from J.P. Guilford's work on divergent and convergent thinking.
+            </p>
+            <p>
+                I explain the model in my FastFlowConf 2025 talk,
+                <a href={talkUrl} target="_blank" rel="noopener noreferrer">A Ferrari with No GPS: Why Fast Pipelines Can't Fix a Flawed Strategy</a>,
+                and the board itself is on <a href={miroUrl} target="_blank" rel="noopener noreferrer">Miroverse</a>.
+            </p>
+        </section>
+
+        <section class="block feedback">
+            <h2>What's missing from the playbook?</h2>
+            <p>
+                This is v1, and I'm building it in the open. If you try it on a real initiative, I'd love to hear what
+                worked and what didn't.
+            </p>
+            <a class="btn btn-primary" href={linkedInUrl} target="_blank" rel="noopener noreferrer" title="Opens my LinkedIn profile">Message me on LinkedIn ↗</a>
+        </section>
+    </article>
+</Layout>
+
+<script is:inline type="module" src="/initiative-playbook/triple-diamond.js"></script>
+
+<style>
+    .playbook {
+        max-width: 1120px;
+    }
+
+    .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 0.9rem;
+    }
+
+    .badge {
+        background: var(--accent-secondary);
+        color: var(--bg-primary);
+        border-radius: 6px;
+        padding: 0.1rem 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .intro h1 {
+        font-size: clamp(2.1rem, 5vw, 3.1rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        margin: 0 0 1.25rem;
+        color: var(--text-primary);
+    }
+
+    .intro p {
+        color: var(--text-secondary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 720px;
+        margin: 0 0 1rem;
+    }
+
+    .intro .lead {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        line-height: 1.6;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin: 1.5rem 0 1.25rem;
+    }
+
+    .actions .btn {
+        padding: 0.8rem 1.4rem;
+        font-size: 0.95rem;
+    }
+
+    .intro .privacy {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        margin-bottom: 0;
+    }
+
+    .map {
+        display: block;
+        margin: 2rem 0 3rem;
+
+        --td-bg: var(--bg-primary);
+        --td-surface: var(--bg-secondary);
+        --td-raised: var(--bg-tertiary);
+        --td-text: var(--text-primary);
+        --td-muted: var(--text-secondary);
+        --td-line: var(--border-hover);
+        --td-accent: var(--accent-primary);
+        --td-accent-2: var(--accent-secondary);
+        --td-on-accent-2: var(--bg-primary);
+    }
+
+    .fallback {
+        color: var(--text-secondary);
+    }
+
+    .block {
+        max-width: 760px;
+        margin-bottom: 3rem;
+    }
+
+    .block.wide {
+        max-width: 1120px;
+    }
+
+    .block h2 {
+        color: var(--text-primary);
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.75rem;
+    }
+
+    .block p {
+        color: var(--text-primary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        margin: 0 0 1rem;
+        max-width: 760px;
+    }
+
+    .block p:last-child {
+        margin-bottom: 0;
+    }
+
+    .feedback .btn {
+        margin-top: 0.5rem;
+        padding: 0.8rem 1.4rem;
+        font-size: 0.95rem;
+    }
+
+    .fallback a,
+    .block a:not(.btn) {
+        color: var(--accent-primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+</style>

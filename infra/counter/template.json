@@ -1,0 +1,270 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "The daowolf.com visit counter: a cookie-free counter of page views and sources. A private Lambda function URL behind CloudFront, daily totals in DynamoDB, and a breaker that switches the counter off if it is called too often. Apply by hand, following the owner's runbook.",
+  "Parameters": {
+    "DistributionArn": {
+      "Type": "String",
+      "Description": "The CloudFront distribution that may call the counter, as an ARN. Only this distribution is allowed in.",
+      "AllowedPattern": "^arn:aws:cloudfront::[0-9]{12}:distribution/[A-Z0-9]+$"
+    },
+    "AlertEmail": {
+      "Type": "String",
+      "Description": "Where the breaker's and the budget's emails go. AWS asks this address to confirm the SNS subscription.",
+      "AllowedPattern": "^[^@\\s]+@[^@\\s]+$"
+    },
+    "WriteUnits": {
+      "Type": "Number",
+      "Default": 20,
+      "MinValue": 1,
+      "MaxValue": 25,
+      "Description": "DynamoDB write capacity, fixed (no auto scaling). A view writes 4 items, so 20 holds 5 views a second. 25 is the free tier."
+    },
+    "ReadUnits": {
+      "Type": "Number",
+      "Default": 5,
+      "MinValue": 1,
+      "MaxValue": 25,
+      "Description": "DynamoDB read capacity, fixed. Only Oleg reading the table uses it. 25 is the free tier."
+    },
+    "BreakerCalls": {
+      "Type": "Number",
+      "Default": 200,
+      "MinValue": 1,
+      "MaxValue": 1000,
+      "Description": "The breaker switches the counter off when it is called more than this many times in 5 minutes."
+    },
+    "BudgetUsd": {
+      "Type": "Number",
+      "Default": 1,
+      "MinValue": 1,
+      "Description": "Monthly cost budget for the account's DynamoDB and Lambda, where the counter's cost risks are, in US dollars, before credits. AWS emails AlertEmail when the cost so far passes it."
+    }
+  },
+  "Rules": {
+    "OnlyUsEast1": {
+      "Assertions": [
+        {
+          "Assert": { "Fn::Equals": [{ "Ref": "AWS::Region" }, "us-east-1"] },
+          "AssertDescription": "The counter lives in us-east-1, like the site. Deploy with --region us-east-1."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "CounterTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "RetainExceptOnCreate",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "DeletionProtectionEnabled": true,
+        "BillingMode": "PROVISIONED",
+        "ProvisionedThroughput": {
+          "ReadCapacityUnits": { "Ref": "ReadUnits" },
+          "WriteCapacityUnits": { "Ref": "WriteUnits" }
+        },
+        "AttributeDefinitions": [
+          { "AttributeName": "pk", "AttributeType": "S" },
+          { "AttributeName": "sk", "AttributeType": "S" }
+        ],
+        "KeySchema": [
+          { "AttributeName": "pk", "KeyType": "HASH" },
+          { "AttributeName": "sk", "KeyType": "RANGE" }
+        ]
+      }
+    },
+    "CounterLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": { "RetentionInDays": 7 }
+    },
+    "BreakerLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": { "RetentionInDays": 7 }
+    },
+    "CounterFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Description": "Adds 1 to the day's totals for a valid counter request. Reads only the query string and the method.",
+        "CodeUri": "build/lambda/",
+        "Handler": "counter-index.handler",
+        "Runtime": "nodejs24.x",
+        "MemorySize": 128,
+        "Timeout": 5,
+        "ReservedConcurrentExecutions": 1,
+        "Environment": {
+          "Variables": { "TABLE_NAME": { "Ref": "CounterTable" } }
+        },
+        "LoggingConfig": { "LogGroup": { "Ref": "CounterLogGroup" } },
+        "Policies": [
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "dynamodb:UpdateItem",
+                "Resource": { "Fn::GetAtt": ["CounterTable", "Arn"] }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "CounterUrl": {
+      "Type": "AWS::Lambda::Url",
+      "Properties": {
+        "AuthType": "AWS_IAM",
+        "TargetFunctionArn": { "Fn::GetAtt": ["CounterFunction", "Arn"] }
+      }
+    },
+    "AllowCloudFrontInvokeUrl": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunctionUrl",
+        "FunctionName": { "Ref": "CounterFunction" },
+        "Principal": "cloudfront.amazonaws.com",
+        "SourceArn": { "Ref": "DistributionArn" }
+      }
+    },
+    "AllowCloudFrontInvokeFunction": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "CounterFunction" },
+        "Principal": "cloudfront.amazonaws.com",
+        "SourceArn": { "Ref": "DistributionArn" }
+      }
+    },
+    "AlertTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "Subscription": [
+          { "Protocol": "email", "Endpoint": { "Ref": "AlertEmail" } }
+        ]
+      }
+    },
+    "BreakerTopic": {
+      "Type": "AWS::SNS::Topic"
+    },
+    "CallsAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "The counter was called more times in 5 minutes than it should be. Switches the counter off (concurrency 0) and emails.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Invocations",
+        "Dimensions": [
+          { "Name": "FunctionName", "Value": { "Ref": "CounterFunction" } }
+        ],
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "Threshold": { "Ref": "BreakerCalls" },
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [{ "Ref": "BreakerTopic" }, { "Ref": "AlertTopic" }]
+      }
+    },
+    "BreakerFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Description": "Switches the counter off when the calls alarm fires, and emails the way to switch it back on.",
+        "CodeUri": "build/lambda/",
+        "Handler": "breaker-index.handler",
+        "Runtime": "nodejs24.x",
+        "MemorySize": 128,
+        "Timeout": 10,
+        "Environment": {
+          "Variables": {
+            "COUNTER_FUNCTION_NAME": { "Ref": "CounterFunction" },
+            "ALARM_NAME": { "Ref": "CallsAlarm" },
+            "ALERT_TOPIC_ARN": { "Ref": "AlertTopic" }
+          }
+        },
+        "EventInvokeConfig": {
+          "MaximumRetryAttempts": 2,
+          "DestinationConfig": {
+            "OnFailure": {
+              "Type": "SNS",
+              "Destination": { "Ref": "AlertTopic" }
+            }
+          }
+        },
+        "LoggingConfig": { "LogGroup": { "Ref": "BreakerLogGroup" } },
+        "Events": {
+          "Alarm": {
+            "Type": "SNS",
+            "Properties": { "Topic": { "Ref": "BreakerTopic" } }
+          }
+        },
+        "Policies": [
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "lambda:PutFunctionConcurrency",
+                "Resource": { "Fn::GetAtt": ["CounterFunction", "Arn"] }
+              },
+              {
+                "Effect": "Allow",
+                "Action": "sns:Publish",
+                "Resource": { "Ref": "AlertTopic" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "CostBudget": {
+      "Type": "AWS::Budgets::Budget",
+      "Properties": {
+        "Budget": {
+          "BudgetType": "COST",
+          "TimeUnit": "MONTHLY",
+          "CostTypes": { "IncludeCredit": false },
+          "CostFilters": { "Service": ["Amazon DynamoDB", "AWS Lambda"] },
+          "BudgetLimit": { "Amount": { "Ref": "BudgetUsd" }, "Unit": "USD" }
+        },
+        "NotificationsWithSubscribers": [
+          {
+            "Notification": {
+              "NotificationType": "ACTUAL",
+              "ComparisonOperator": "GREATER_THAN",
+              "ThresholdType": "PERCENTAGE",
+              "Threshold": 100
+            },
+            "Subscribers": [
+              {
+                "SubscriptionType": "EMAIL",
+                "Address": { "Ref": "AlertEmail" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "CounterFunctionName": {
+      "Description": "For the runbook's concurrency commands",
+      "Value": { "Ref": "CounterFunction" }
+    },
+    "CounterFunctionUrl": {
+      "Description": "The origin CloudFront calls. Not for people: a direct call must answer 403.",
+      "Value": { "Fn::GetAtt": ["CounterUrl", "FunctionUrl"] }
+    },
+    "CounterTableName": {
+      "Description": "The table to open in the console to read the totals",
+      "Value": { "Ref": "CounterTable" }
+    },
+    "CallsAlarmName": {
+      "Description": "For the runbook's breaker drill, and to check the alarm is back to OK before switching the counter on",
+      "Value": { "Ref": "CallsAlarm" }
+    },
+    "CounterLogGroupName": {
+      "Description": "For the runbook's check that no address is in the logs",
+      "Value": { "Ref": "CounterLogGroup" }
+    },
+    "BreakerLogGroupName": {
+      "Description": "The breaker's log group, to read if it fails",
+      "Value": { "Ref": "BreakerLogGroup" }
+    }
+  }
+}

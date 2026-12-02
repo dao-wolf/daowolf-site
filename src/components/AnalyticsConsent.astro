@@ -1,0 +1,194 @@
+---
+/**
+ * Opt-in consent for Google Analytics (ADR 009). Nothing from GA loads until the visitor clicks Accept:
+ * no gtag.js, no cookies, no pings. Layout.astro renders it only on builds with GA_TRACKING_ID (production).
+ * Any element with data-consent-open (the footer's "Cookie settings") reopens it.
+ */
+interface Props {
+	gaTrackingId: string;
+}
+
+const { gaTrackingId } = Astro.props;
+---
+
+<section id="analytics-consent" class="consent" aria-label="Cookie choice" hidden>
+	<p>
+		<strong>Mind if I count your visit?</strong> If you accept, Google Analytics sets two cookies until you close your
+		browser. It never sees what you type into the tools. Change it later in "Cookie settings" at the bottom of the
+		page. <a href="/privacy/#analytics">How it works</a>
+	</p>
+	<div class="consent-actions">
+		<button type="button" class="btn btn-secondary" data-consent="granted">Accept</button>
+		<button type="button" class="btn btn-secondary" data-consent="denied">Reject</button>
+	</div>
+</section>
+
+<!-- Inline and straight after the banner, so it shows (or not) before the first paint instead of popping in. -->
+<script is:inline define:vars={{ gaTrackingId }}>
+	const KEY = "dw-analytics-consent";
+	const ASK_AGAIN_AFTER = 182 * 24 * 60 * 60 * 1000; // about 6 months, as the privacy page says
+	const banner = document.getElementById("analytics-consent");
+	const main = banner.closest("main");
+	const disable = "ga-disable-" + gaTrackingId;
+	let opener = null;
+
+	function savedChoice() {
+		try {
+			const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+			if (saved && Date.now() - saved.at < ASK_AGAIN_AFTER) return saved.choice;
+		} catch {
+			// Storage blocked: ask on every page, and count nothing until asked.
+		}
+		return null;
+	}
+
+	function startAnalytics() {
+		window[disable] = false;
+		if (window.gtag) return window.gtag("consent", "update", { analytics_storage: "granted" });
+		window.dataLayer = window.dataLayer || [];
+		window.gtag = function () { window.dataLayer.push(arguments); };
+		// Analytics only, never advertising: Consent Mode is Google's single control for Ads data (15 Jun 2026).
+		window.gtag("consent", "default", {
+			analytics_storage: "granted",
+			ad_storage: "denied",
+			ad_user_data: "denied",
+			ad_personalization: "denied",
+		});
+		window.gtag("js", new Date());
+		window.gtag("config", gaTrackingId, { cookie_expires: 0 });
+		const script = document.createElement("script");
+		script.async = true;
+		script.src = "https://www.googletagmanager.com/gtag/js?id=" + gaTrackingId;
+		document.head.appendChild(script);
+	}
+
+	function stopAnalytics() {
+		window[disable] = true;
+		if (window.gtag) window.gtag("consent", "update", { analytics_storage: "denied" });
+		// Delete GA's cookies on this host and each parent domain, wherever GA set them.
+		const parts = location.hostname.split(".");
+		for (const cookie of document.cookie.split("; ")) {
+			const name = cookie.split("=")[0];
+			if (!/^_ga(_|$)/.test(name)) continue;
+			document.cookie = name + "=; Max-Age=0; path=/";
+			for (let i = 0; i < parts.length - 1; i++)
+				document.cookie = name + "=; Max-Age=0; path=/; domain=" + parts.slice(i).join(".");
+		}
+	}
+
+	// Do Not Track and Global Privacy Control count as Reject. "Cookie settings" can still opt in.
+	const refused = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1";
+	const choice = savedChoice();
+	if (choice === "granted") startAnalytics();
+	else if (choice === null && !refused) banner.hidden = false;
+
+	banner.addEventListener("click", event => {
+		const button = event.target.closest("[data-consent]");
+		if (!button) return;
+		const choice = button.dataset.consent;
+		try {
+			localStorage.setItem(KEY, JSON.stringify({ choice, at: Date.now() }));
+		} catch {
+			// Storage blocked: the choice holds for this page only.
+		}
+		banner.hidden = true;
+		if (choice === "granted") startAnalytics();
+		else stopAnalytics();
+		// Hiding the banner drops keyboard focus: send it back to "Cookie settings", or on to the content.
+		if (opener) opener.focus();
+		else {
+			main.tabIndex = -1;
+			main.focus({ preventScroll: true });
+		}
+		opener = null;
+	});
+
+	// A Reject in another tab, or a page restored by the Back button, must stop this page counting too.
+	const recheck = () => {
+		if (window.gtag && savedChoice() !== "granted") stopAnalytics();
+	};
+	window.addEventListener("storage", event => event.key === KEY && recheck());
+	window.addEventListener("pageshow", event => event.persisted && recheck());
+
+	document.addEventListener("click", event => {
+		const link = event.target.closest("[data-consent-open]");
+		if (!link) return;
+		event.preventDefault();
+		opener = link;
+		banner.hidden = false;
+		banner.querySelector("button").focus();
+	});
+</script>
+
+<style>
+	.consent {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1rem 1.5rem;
+		margin-bottom: 2rem;
+		padding: 1.25rem 1.5rem;
+		background: var(--bg-secondary);
+		border: 1px solid var(--border-color);
+		border-radius: 12px;
+		color: var(--text-secondary);
+	}
+
+	/* display: flex would otherwise override the hidden attribute. */
+	.consent[hidden] {
+		display: none;
+	}
+
+	.consent p {
+		flex: 1 1 20rem;
+		margin: 0;
+		line-height: 1.6;
+	}
+
+	.consent strong,
+	.consent a {
+		color: var(--text-primary);
+	}
+
+	.consent a {
+		text-decoration: underline;
+	}
+
+	.consent-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.consent .btn {
+		padding: 0.6rem 1.5rem;
+	}
+
+	/* Small phones: less padding and smaller text, and the two buttons share one row, so the banner leaves most
+	   of the first screen to the page. */
+	@media (max-width: 480px) {
+		.consent {
+			gap: 0.75rem;
+			margin-bottom: 1.25rem;
+			padding: 0.9rem 1rem;
+			font-size: 0.875rem;
+		}
+
+		.consent p {
+			flex-basis: 100%;
+			line-height: 1.5;
+		}
+
+		.consent-actions {
+			flex: 1;
+			flex-wrap: nowrap;
+		}
+
+		.consent .btn {
+			flex: 1;
+			justify-content: center;
+			padding: 0.5rem 1rem;
+			font-size: 0.95rem;
+		}
+	}
+</style>

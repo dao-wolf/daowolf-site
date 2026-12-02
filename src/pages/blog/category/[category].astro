@@ -1,0 +1,77 @@
+---
+/**
+ * One page per category in use: /blog/category/<slug>/ lists that category's posts, newest first. The category
+ * pills on the cards link here. A category no post uses gets no page (src/lib/categories.ts).
+ */
+import { getCollection } from 'astro:content';
+import Layout from '../../../layouts/Layout.astro';
+import Profile from '../../../components/Profile.astro';
+import Navigation from '../../../components/Navigation.astro';
+import PostsList from '../../../components/PostsList.astro';
+import { categoriesInUse } from '../../../lib/categories';
+import categories from '../../../data/categories.json';
+
+export async function getStaticPaths() {
+	const posts = (await getCollection('blog')).sort(
+		(a: any, b: any) => b.data.date.valueOf() - a.data.date.valueOf()
+	);
+	return categoriesInUse(categories, posts.map((post: any) => post.data)).map(category => ({
+		params: { category: category.slug },
+		props: {
+			category,
+			posts: posts.filter((post: any) => post.data.categories.includes(category.slug)),
+		},
+	}));
+}
+
+const { category, posts } = Astro.props;
+const seoTitle = `${category.label} | Blog | DAO Wolf Den`;
+---
+
+<Layout title={seoTitle} description={category.description}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+
+    <div class="category-header">
+        <p class="category-back"><a href="/blog/">← All posts</a></p>
+        <h1 class="section-title">{category.label}</h1>
+        <p class="category-intro">{category.description}</p>
+    </div>
+
+    <PostsList posts={posts} heading={`Posts in ${category.label}`} />
+</Layout>
+
+<style>
+    .category-header {
+        margin-bottom: 3rem;
+    }
+
+    .category-back {
+        margin: 0 0 1rem;
+        font-size: 0.95rem;
+    }
+
+    .category-back a {
+        color: var(--accent-secondary);
+        text-underline-offset: 3px;
+    }
+
+    .category-back a:hover {
+        color: var(--text-primary);
+    }
+
+    .category-back a:focus-visible {
+        outline: 2px solid var(--text-primary);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    .category-intro {
+        font-size: 1.1rem;
+        color: var(--text-primary);
+        line-height: 1.7;
+        max-width: 600px;
+    }
+</style>

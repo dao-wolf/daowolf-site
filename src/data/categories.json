@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "ai",
+    "label": "AI",
+    "description": "Building with AI and agentic systems.",
+    "vaultTags": ["ai", "agentic-systems"]
+  },
+  {
+    "slug": "discovery-delivery",
+    "label": "Discovery and delivery",
+    "description": "Deciding what to build and getting it delivered: discovery, strategy and the playbook.",
+    "vaultTags": ["engineering", "leadership"]
+  },
+  {
+    "slug": "career",
+    "label": "Career",
+    "description": "Work, change and finding the next role.",
+    "vaultTags": ["career"]
+  }
+]

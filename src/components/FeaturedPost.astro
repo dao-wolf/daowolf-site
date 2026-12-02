@@ -1,0 +1,164 @@
+---
+/**
+ * The blog page's big card for the newest post, shown for 14 days after its date (src/lib/featuredPost.ts picks it
+ * when the site builds). It shows a "New" badge, the date, the reading time, the title, the description, the
+ * category pills and a "Read the post" button. The card's own links are the title, the pills and the button.
+ */
+import { type CollectionEntry } from 'astro:content';
+import { postReadingMinutes, readingTimeLabel } from '../lib/readingTime';
+import { categoryFor, categoryUrl } from '../lib/categories';
+import categories from '../data/categories.json';
+import PillLink from './PillLink.astro';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const date = post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' });
+const href = `/blog/${post.id}/`;
+---
+
+<section class="featured" aria-label="Newest post">
+  <article class="featured-card" itemscope itemtype="http://schema.org/Article">
+    <p class="featured-meta">
+      <span class="featured-badge">New</span>
+      <span class="featured-date">{date}</span>
+      <span class="featured-reading-time">{readingTimeLabel(postReadingMinutes(post.body))}</span>
+    </p>
+    <h2 class="featured-title" itemprop="headline"><a href={href}>{post.data.title}</a></h2>
+    {post.data.description && <p class="featured-description" itemprop="description">{post.data.description}</p>}
+    <ul class="featured-categories" aria-label="Categories">
+      {post.data.categories.map(slug => (
+        <li><PillLink tone="link" href={categoryUrl(slug)}>{categoryFor(categories, slug).label}</PillLink></li>
+      ))}
+    </ul>
+    <a class="btn btn-primary featured-read" href={href} aria-label={`Read the post: ${post.data.title}`}>Read the post</a>
+  </article>
+</section>
+
+<style>
+  .featured {
+    margin-bottom: 2.5rem;
+  }
+
+  /* Two columns so the button can end the pills' row; everything else spans both. On a narrow screen it is one
+     column and the button starts its own row under the pills. */
+  .featured-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.9rem 1rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--accent-secondary);
+    border-radius: 16px;
+    background: var(--bg-card);
+  }
+
+  .featured-meta,
+  .featured-title,
+  .featured-description {
+    grid-column: 1 / -1;
+  }
+
+  .featured-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .featured-badge {
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--accent-primary);
+    color: var(--bg-primary);
+    font-weight: 500;
+  }
+
+  .featured-date {
+    color: var(--text-primary);
+  }
+
+  .featured-reading-time {
+    color: var(--accent-secondary);
+  }
+
+  .featured-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    line-height: 1.25;
+  }
+
+  .featured-title a {
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .featured-title a:hover {
+    color: var(--accent-primary);
+  }
+
+  .featured-title a:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .featured-description {
+    margin: 0;
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+
+  .featured-categories {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Smaller than the shared button, so it fits beside the pills, but still a 44px tap target. More pills wrap within
+     their own column, so the button keeps its place. */
+  .featured-read {
+    box-sizing: border-box;
+    min-height: 44px;
+    align-self: center;
+    justify-self: end;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 600px) {
+    .featured-card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .featured-read {
+      justify-self: start;
+    }
+  }
+
+  .featured-read:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+    /* The shared button fades every property, which would fade the focus ring in. */
+    transition: none;
+  }
+
+  /* The shared button lifts on hover; not for a visitor who asks for less motion. */
+  @media (prefers-reduced-motion: reduce) {
+    .featured-read {
+      transition: none;
+    }
+
+    .featured-read:hover {
+      transform: none;
+    }
+  }
+</style>

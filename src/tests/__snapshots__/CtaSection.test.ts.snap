@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CTA Section (Build Verification) > Given the Homepage is rendered > Then should match snapshot of CTA HTML structure 1`] = `
+" <h2 data-astro-cid-xphih35w="">Let's Work Together</h2> <p data-astro-cid-xphih35w="">Interested in collaborating? I'd love to hear about your challenges and explore how I can help.</p> <a href="https://www.linkedin.com/in/daowolf/" class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-astro-cid-xphih35w="">
+Connect on LinkedIn
+<span aria-hidden="true" data-astro-cid-xphih35w="">→</span> </a> "
+`;

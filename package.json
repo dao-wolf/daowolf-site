@@ -1,0 +1,80 @@
+{
+  "name": "daowolf-site",
+  "private": true,
+  "description": "Personal website powered by Astro",
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.26.1",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp"
+    ]
+  },
+  "author": "Oleg Desantis",
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.6",
+    "@astrojs/mdx": "^8.1.2",
+    "@astrojs/react": "^7.1.2",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.4",
+    "@daowolf/aptitude-training": "0.1.1",
+    "@daowolf/system-design-quest": "1.3.1",
+    "astro": "^7.4.5",
+    "github-slugger": "2.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.56.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "cheerio": "^1.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "postcss-html": "^2.0.0",
+    "prettier": "^3.9.10",
+    "stylelint": "^16.26.1",
+    "stylelint-config-standard": "^40.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.0"
+  },
+  "homepage": "https://daowolf.com/",
+  "keywords": [
+    "blog"
+  ],
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dao-wolf/daowolf-site.git"
+  },
+  "scripts": {
+    "dev": "node scripts/copy-tools.mjs && astro dev",
+    "start": "node scripts/copy-tools.mjs && astro dev",
+    "build": "node scripts/copy-tools.mjs && astro build",
+    "preview": "astro preview",
+    "screenshots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/capture-project-screenshots.mjs",
+    "astro": "astro",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "mutate": "stryker run",
+    "type-check": "tsc --noEmit",
+    "lint:css": "stylelint \"src/**/*.{css,astro}\"",
+    "lint:css:fix": "stylelint \"src/**/*.{css,astro}\" --fix",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,md,yml,yaml}": "prettier --write",
+    ".prettierrc": "prettier --write",
+    "*.css": [
+      "stylelint --fix",
+      "prettier --write"
+    ],
+    "*.astro": "stylelint --fix"
+  }
+}

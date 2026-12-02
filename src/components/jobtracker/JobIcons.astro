@@ -1,0 +1,27 @@
+---
+// Small rocket icons, drawn once and reused: flame = live, nose-down with smoke = rejected, tilted with a puff = closed
+// (no reply), star = offer. Colours come from the --rk-* variables set where each icon is used.
+---
+
+<svg width="0" height="0" aria-hidden="true" class="job-defs"><defs>
+  <symbol id="rk-live" viewBox="0 0 24 24"><path class="rk-body" d="M12 1c3 2.800 4 6.800 3.600 11l-2 2.200h-3.200L8.400 12C8 7.800 9 3.800 12 1z" /><path class="rk-body" d="M8.400 12L5.600 15.600 8.800 14.800zM15.600 12l2.800 3.600-3.200-.8z" /><path class="rk-fire" d="M10.500 15.500h3L12 22z" /></symbol>
+  <symbol id="rk-closed" viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path class="rk-body" d="M12 2c3 2.800 4 6.800 3.600 11l-2 2.200h-3.200L8.400 13C8 8.800 9 4.800 12 2z" /><path class="rk-body" d="M8.400 13L5.600 16.600 8.800 15.800zM15.600 13l2.800 3.600-3.200-.8z" /></g><circle class="rk-puff" cx="6" cy="20" r="2.500" /><circle class="rk-puff" cx="10" cy="21" r="1.600" /></symbol>
+  <symbol id="rk-crash" viewBox="0 0 24 24"><g transform="rotate(160 12 14)"><path class="rk-body" d="M12 3c3 2.800 4 6.800 3.600 11l-2 2.200h-3.200L8.400 14C8 9.800 9 5.800 12 3z" /><path class="rk-body" d="M8.400 14L5.600 17.600 8.800 16.800zM15.600 14l2.800 3.600-3.200-.8z" /></g><path class="rk-fire" d="M5 22l2-3.500 1.200 2.200 1.800-3 .8 4.300z" /><circle class="rk-puff" cx="16" cy="4" r="2.600" /><circle class="rk-puff" cx="20" cy="7" r="1.800" /><circle class="rk-puff" cx="13" cy="2.500" r="1.600" /></symbol>
+  <symbol id="rk-star" viewBox="0 0 24 24"><path class="rk-body" d="M12 2l2.800 6.200 6.700.7-5 4.500 1.500 6.600L12 16.600 6 20l1.500-6.600-5-4.500 6.700-.7z" /></symbol>
+</defs></svg>
+
+<style>
+  .job-defs {
+    position: absolute;
+  }
+  .rk-body {
+    fill: var(--rk-body);
+  }
+  .rk-fire {
+    fill: var(--rk-fire);
+  }
+  .rk-puff {
+    fill: var(--rk-puff);
+    opacity: 0.7;
+  }
+</style>

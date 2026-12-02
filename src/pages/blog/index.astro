@@ -1,0 +1,60 @@
+---
+/**
+ * Blog listing page displaying all blog posts
+ * Matches the legacy Gatsby blog page design
+ */
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Profile from '../../components/Profile.astro';
+import Navigation from '../../components/Navigation.astro';
+import PostsList from '../../components/PostsList.astro';
+import FeaturedPost from '../../components/FeaturedPost.astro';
+import { buildNow } from '../../lib/buildNow';
+import { pickFeatured } from '../../lib/featuredPost';
+
+const posts = (await getCollection('blog')).sort(
+	(a: any, b: any) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+// The newest post gets a big card for 14 days after its date, decided when the site builds
+const featured = pickFeatured(posts.map((post: any) => ({ date: post.data.date, post })), buildNow(process.env))?.post;
+const rest = featured ? posts.filter((post: any) => post.id !== featured.id) : posts;
+
+const seoTitle = "Blog | DAO Wolf Den";
+const seoDesc = "Engineering insights, leadership reflections, and thoughts on technology and life.";
+---
+
+<Layout title={seoTitle} description={seoDesc}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+
+    <!-- Blog Header - matches legacy BlogContent -->
+    <div class="blog-header">
+        <h1 class="section-title">Blog</h1>
+        <p class="blog-intro">
+            My pen roams far and wide — from engineering conundrums to leadership
+            insights, and reflections on the quirkiness of everyday life.
+        </p>
+    </div>
+
+    {featured && <FeaturedPost post={featured} />}
+
+    <!-- Posts List - using the shared component. Nothing left to list when the one post has the big card. Below the
+         big card the newest post is already shown, so the list is "Earlier posts"; otherwise it is "Latest Posts". -->
+    {(rest.length > 0 || !featured) && <PostsList posts={rest} heading={featured ? 'Earlier posts' : undefined} />}
+</Layout>
+
+<style>
+    .blog-header {
+        margin-bottom: 3rem;
+    }
+
+    .blog-intro {
+        font-size: 1.1rem;
+        color: var(--text-primary);
+        line-height: 1.7;
+        max-width: 600px;
+    }
+</style>

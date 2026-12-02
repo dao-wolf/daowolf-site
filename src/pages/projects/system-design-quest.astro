@@ -1,0 +1,143 @@
+---
+/**
+ * System Design Quest: practise system design interviews as a game.
+ * The game is a custom element built in its own public repo
+ * (github.com/dao-wolf/system-design-quest) and installed as the npm package
+ * @daowolf/system-design-quest, pinned in pnpm-lock.yaml. scripts/copy-tools.mjs
+ * copies it to /tools/system-design-quest/<version>/ (ADR 008).
+ * It runs entirely in the visitor's browser: the profile and progress stay there.
+ */
+import Layout from '../../layouts/Layout.astro';
+import { shareImageAlt } from '../../data/projects';
+import Profile from '../../components/Profile.astro';
+import Navigation from '../../components/Navigation.astro';
+import { toolPath } from '../../../scripts/copy-tools.mjs';
+
+const seoTitle = "System Design Quest: practise system design interviews as a game | DAO Wolf Den";
+const seoDesc = "Practise system design interviews as a game: eight training chapters and five design quests, with trade-off duels, diagrams, estimates and timed sprints. Free, no sign-up.";
+const repoUrl = "https://github.com/dao-wolf/system-design-quest";
+const reportUrl = `${repoUrl}/issues/new?template=wrong-answer.yml`;
+const gameScript = toolPath("system-design-quest");
+---
+<Layout title={seoTitle} description={seoDesc} image="/projects/system-design-quest/og.png" imageAlt={shareImageAlt("system-design-quest")}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+    <article class="quest-page">
+        <header class="intro">
+            <p class="eyebrow"><span class="badge">new</span> A free tool I'm building in the open</p>
+            <h1>System Design Quest</h1>
+            <p class="lead">
+                Practise system design interviews as a game. Training chapters build the knowledge;
+                quests are katas where you design one product end to end.
+            </p>
+            <p class="privacy">
+                No sign-up. Your optional profile and your progress stay in your browser, and nothing
+                you type is sent anywhere. Points come from right answers only; a miss costs nothing.
+            </p>
+        </header>
+        <system-design-quest class="quest" static theme="dark">
+            <p class="fallback">System Design Quest needs JavaScript. The code is on <a href={repoUrl}>GitHub</a>.</p>
+        </system-design-quest>
+        <section class="block">
+            <h2>Spotted a wrong answer?</h2>
+            <p>
+                <a href={reportUrl} target="_blank" rel="noopener noreferrer">Report it on GitHub ↗</a>.
+                The code and the challenges are open source, so you can see how every answer is checked.
+            </p>
+        </section>
+    </article>
+</Layout>
+
+<script is:inline type="module" src={gameScript}></script>
+
+<style>
+    .quest-page {
+        max-width: 1180px;
+    }
+
+    .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 0.9rem;
+    }
+
+    .badge {
+        background: var(--accent-secondary);
+        color: var(--bg-primary);
+        border-radius: 6px;
+        padding: 0.1rem 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .intro h1 {
+        font-size: clamp(2.1rem, 5vw, 3.1rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        margin: 0 0 1.25rem;
+        color: var(--text-primary);
+    }
+
+    .intro p {
+        color: var(--text-secondary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 720px;
+        margin: 0 0 1rem;
+    }
+
+    .intro .lead {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        line-height: 1.6;
+    }
+
+    .intro .privacy {
+        font-size: 0.95rem;
+    }
+
+    .quest {
+        display: block;
+        margin: 2rem 0 3rem;
+        border-radius: 16px;
+        /* clip keeps the rounded corners without stopping the game's top bar from sticking */
+        overflow: clip;
+    }
+
+    .fallback {
+        color: var(--text-secondary);
+    }
+
+    .block {
+        max-width: 760px;
+        margin-bottom: 3rem;
+    }
+
+    .block h2 {
+        color: var(--text-primary);
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.75rem;
+    }
+
+    .block p {
+        color: var(--text-primary);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    .block a {
+        color: var(--accent-secondary);
+    }
+</style>

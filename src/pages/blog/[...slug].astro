@@ -1,0 +1,224 @@
+---
+/**
+ * Blog post template
+ * Matches the legacy Gatsby BlogPostTemplate design
+ */
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Profile from '../../components/Profile.astro';
+import Navigation from '../../components/Navigation.astro';
+import SectionNav from '../../components/SectionNav.astro';
+import { postReadingMinutes, readingTimeLabel } from '../../lib/readingTime';
+import { buildSections } from '../../lib/sectionNav';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog');
+	return posts.map((post: any) => ({
+		params: { slug: post.id },
+		props: post,
+	}));
+}
+type Props = CollectionEntry<'blog'>;
+
+const post = Astro.props;
+const { Content, headings } = await render(post);
+
+const minutes = postReadingMinutes(post.body);
+// A post opts in with `sectionNav: true`; a wrong number of `sectionLabels` fails the build (src/lib/sectionNav.ts)
+const sections = post.data.sectionNav ? buildSections(headings, post.data.sectionLabels) : [];
+
+// Format date to match legacy: "August 03, 2023"
+const formattedDate = post.data.date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: '2-digit',
+});
+
+const seoTitle = `${post.data.title} | DAO Wolf Den`;
+const seoDesc = post.data.description || post.data.title;
+---
+
+<Layout title={seoTitle} description={seoDesc} htmlClass={sections.length > 0 ? 'has-section-nav' : undefined}>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+
+    <article class="article" itemscope itemtype="http://schema.org/Article">
+        {sections.length > 0 && <SectionNav sections={sections} minutes={minutes} />}
+        <header>
+            <h1 itemprop="headline">{post.data.title}</h1>
+            <p class="article-meta">
+                {formattedDate} <span aria-hidden="true">· </span><span class="article-reading-time">{readingTimeLabel(minutes)}</span>
+            </p>
+            {/* STANDFIRST: the post's description as a summary panel under the title. To drop it, delete the block below
+                and the .standfirst rules. A post with no description gets no panel. */}
+            {post.data.description && (
+                <div class="standfirst">
+                    <p class="standfirst-label">Summary</p>
+                    <p class="standfirst-text" itemprop="description">{post.data.description}</p>
+                </div>
+            )}
+        </header>
+        <section class="article-content" itemprop="articleBody">
+            <Content />
+        </section>
+    </article>
+</Layout>
+
+<style>
+    /* Article Styles - matches legacy style.css */
+    .article {
+        max-width: 720px;
+    }
+
+    .article h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin: 0 0 1rem;
+        line-height: 1.2;
+        color: var(--text-primary);
+    }
+
+    .article-meta {
+        color: var(--text-accent);
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        margin-bottom: 2rem;
+    }
+
+    .standfirst {
+        margin: 0 0 2rem;
+        padding: 1rem 1.25rem;
+        background: var(--surface);
+        border: 1px solid var(--border-luxury);
+        border-radius: 12px;
+    }
+
+    /* Two classes (the class and the scoping attribute) so they beat the site's `.wrapper p { color: inherit }` */
+    .standfirst-label {
+        margin: 0 0 0.4rem;
+        color: var(--antique-gold);
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .standfirst-text {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 1.2rem;
+        line-height: 1.6;
+    }
+
+    /* The sticky bar covers the top of the screen, so an anchor or a focused control must land clear of it: Layout puts
+       the class on <html>, the scroller. The script (SectionNav) sets where the stuck bar sits (--section-nav-top, the
+       very top on a phone) and how tall it is then (--section-nav-height); until then the fallbacks hold. */
+    @media (min-height: 30rem) {
+        :global(html.has-section-nav) {
+            scroll-padding-top: calc(var(--section-nav-top, var(--sticky-top)) + var(--section-nav-height, 7rem) + 1rem);
+        }
+    }
+
+    .article-content {
+        color: var(--text-primary);
+        font-size: 1.1rem;
+        line-height: 1.8;
+    }
+
+    .article-content :global(h2) {
+        color: var(--text-primary);
+        font-size: 1.5rem;
+        margin: 2.5rem 0 1rem;
+    }
+
+    .article-content :global(h3) {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        margin: 2rem 0 0.75rem;
+    }
+
+    .article-content :global(p) {
+        margin-bottom: 1.5rem;
+    }
+
+    /* Tables (the Job Tracker post has two): ruled and padded, with a header row. Words stay whole: a column is as wide
+       as its longest word, and only a word too long for the whole table breaks. On a phone the text is a little smaller
+       and the cells are padded less, so the tables still fit a 320px screen. */
+    .article-content :global(table) {
+        width: 100%;
+        margin: 0 0 1.5rem;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+
+    .article-content :global(th),
+    .article-content :global(td) {
+        padding: 0.6rem 0.75rem;
+        border: 1px solid var(--border-color);
+        text-align: left;
+        vertical-align: top;
+        overflow-wrap: break-word;
+    }
+
+    .article-content :global(th) {
+        background: var(--bg-secondary);
+    }
+
+    @media (max-width: 640px) {
+        .article-content :global(table) {
+            font-size: 0.9rem;
+        }
+
+        .article-content :global(th),
+        .article-content :global(td) {
+            padding: 0.5rem;
+        }
+    }
+
+    /* A picture is never wider than the text column, whatever its own size */
+    .article-content :global(img) {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .article-content :global(a) {
+        color: var(--accent-primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .article-content :global(a:hover) {
+        text-decoration: none;
+    }
+
+    .article-content :global(blockquote) {
+        border-left: 4px solid var(--accent-primary);
+        padding-left: 1.5rem;
+        margin: 2rem 0;
+        font-style: italic;
+        color: var(--text-muted);
+    }
+
+    .article-content :global(code) {
+        font-family: var(--font-mono);
+        background: var(--bg-tertiary);
+        padding: 0.2em 0.4em;
+        border-radius: 4px;
+        font-size: 0.9em;
+    }
+
+    .article-content :global(pre) {
+        background: var(--bg-tertiary);
+        padding: 1.5rem;
+        border-radius: 12px;
+        overflow-x: auto;
+        margin: 1.5rem 0;
+    }
+
+    .article-content :global(pre code) {
+        background: none;
+        padding: 0;
+    }
+</style>

@@ -1,0 +1,265 @@
+---
+// Where applications stop: bands from applied to offer (decoration), labels in a grid beneath, and a Flow / Bars
+// switch (radio buttons, no JavaScript). Bars is a real table, so it is also the text version; on a phone it is the
+// only view, because six columns cannot be read there without scrolling sideways.
+import JobSection from "./JobSection.astro"
+import { flow, type FlowKind } from "../../data/jobViz"
+import type { JobSearch } from "../../data/jobSearch"
+
+const { data } = Astro.props as { data: JobSearch }
+const f = flow(data)
+const W = 900, H = 400, NW = 14, MIN = 4, scale = (H - 30) / Math.max(1, f.n)
+const thick = (v: number) => (v > 0 ? Math.max(v * scale, MIN) : 0)
+const nodes = f.nodes.map(x => ({ ...x, y: 0, out: 0, inn: 0, key: x.id === f.biggest }))
+for (let col = 0; col <= 5; col++) {
+  let y = 6
+  for (const node of nodes.filter(x => x.col === col)) { node.y = y; y += Math.max(thick(node.v), 2) + 18 }
+}
+const byId = Object.fromEntries(nodes.map(x => [x.id, x]))
+const nx = (col: number) => ((col + 0.5) / 6) * W - NW / 2
+const bands = f.links.map(([s, t]) => {
+  const a = byId[s], b = byId[t], w = thick(b.v)
+  const y0 = a.y + a.out + w / 2, y1 = b.y + b.inn + w / 2
+  a.out += w; b.inn += w
+  const x0 = nx(a.col) + NW, x1 = nx(b.col), mid = (x0 + x1) / 2
+  return { a, b, w, d: `M${x0} ${y0} C${mid} ${y0} ${mid} ${y1} ${x1} ${y1}`, tip: `${a.label} → ${b.label}: ${b.v} of ${a.v}` }
+})
+const columns = [0, 1, 2, 3, 4, 5].map(col => nodes.filter(x => x.col === col))
+// A thin guide from each column down to its labels, starting below its lowest node so it crosses no band
+const guides = columns.map((col, i) => ({ x: nx(i) + NW / 2, from: Math.max(...col.map(x => x.y + Math.max(thick(x.v), 2))) + 4 }))
+const kind = (x: { key: boolean; kind: FlowKind }) => (x.key ? "key" : x.kind)
+---
+
+<JobSection id="flow" question="How far did applications get?" answer={f.answer} meaning={f.meaning}>
+  <fieldset class="job-fv">
+    <legend class="job-sr">Choose a view</legend>
+    <input type="radio" name="job-flow" id="fv-flow" checked /><label for="fv-flow" class="job-fv-switch">Flow</label>
+    <input type="radio" name="job-flow" id="fv-bars" /><label for="fv-bars" class="job-fv-switch">Bars</label>
+    <div class="job-fv-flow">
+      <svg viewBox={`0 0 ${W} ${H}`} class="job-flow" role="img" aria-label={`Flow of ${f.n} applications from applied to offer; switch to Bars for the numbers`}>
+        {bands.map(b => b.w > 0 && <path d={b.d} stroke-width={b.w} class={`job-band job-${kind(b.b)}`} data-tip={b.tip}><title>{b.tip}</title></path>)}
+        {guides.map(g => <line x1={g.x} x2={g.x} y1={g.from} y2={H} class="job-guide" />)}
+        {nodes.map(x => <rect x={nx(x.col)} y={x.y} width={NW} height={Math.max(thick(x.v), 2)} class={`job-node job-${kind(x)}`} />)}
+      </svg>
+      <div class="job-flow-labels">
+        {columns.map(col => <ul>{col.map(x => <li><span class={`job-sw job-${kind(x)}`}></span>{x.label} <b>{x.v}</b>{x.key && <em>biggest drop</em>}</li>)}</ul>)}
+      </div>
+      <p class="job-readout" data-readout>Hover or tap a coloured strip for its count. The numbers are also listed above and in the Bars view.</p>
+    </div>
+    <div class="job-fv-bars">
+      <table><caption class="job-sr">Where applications stop</caption><thead><tr><th>From</th><th>To</th><th aria-hidden="true"></th><th class="job-num">Count</th></tr></thead><tbody>
+        {bands.map(b => <tr><th scope="row">{b.a.label}</th><td>{b.b.label}{b.b.key ? " (biggest drop)" : ""}</td><td class="job-bar" aria-hidden="true"><svg viewBox="0 0 200 12" aria-hidden="true"><rect width={(b.b.v / Math.max(1, f.n)) * 200} height="12" rx="3" class={`job-${kind(b.b)}`} /></svg></td><td class="job-num">{b.b.v}</td></tr>)}
+      </tbody></table>
+    </div>
+  </fieldset>
+  <p class="job-aside">Very small strips are drawn a little wider than their count so they stay visible; the labels carry the real numbers.</p>
+</JobSection>
+
+<style>
+  .job-fv {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .job-fv > input {
+    opacity: 0;
+    position: absolute;
+  }
+  .job-fv-switch {
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    color: var(--text-primary);
+    align-items: center;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: var(--job-size-note);
+    margin: 0 0.4rem 1rem 0;
+    min-height: 44px;
+    padding: 0 1.25rem;
+  }
+  .job-fv > input:checked + label {
+    background: var(--accent-gradient);
+    border-color: transparent;
+    color: var(--bg-primary);
+    font-weight: 600;
+  }
+  .job-fv > input:focus-visible + label {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  #fv-flow:checked ~ .job-fv-bars,
+  #fv-bars:checked ~ .job-fv-flow {
+    display: none;
+  }
+  .job-flow {
+    display: block;
+    width: 100%;
+  }
+  .job-band {
+    cursor: pointer;
+    fill: none;
+    stroke: var(--accent-secondary);
+    stroke-opacity: 0.6;
+    transition: stroke-opacity var(--transition-fast);
+  }
+  .job-band.job-stop {
+    stroke: var(--text-secondary);
+    stroke-opacity: 0.7;
+  }
+  .job-band.job-key {
+    stroke: var(--accent-primary);
+    stroke-opacity: 0.85;
+  }
+  .job-band.job-still {
+    stroke-dasharray: 10 8;
+    stroke-opacity: 0.55;
+  }
+  .job-band:hover {
+    stroke-opacity: 0.95;
+  }
+  .job-node.job-go,
+  .job-bar .job-go {
+    fill: var(--accent-secondary);
+  }
+  .job-node.job-stop,
+  .job-bar .job-stop {
+    fill: var(--text-muted);
+  }
+  .job-node.job-key,
+  .job-bar .job-key {
+    fill: var(--accent-primary);
+  }
+  /* Applications still live: outlined and open, so they don't read as stopped */
+  .job-node.job-still,
+  .job-bar .job-still {
+    fill: var(--accent-secondary);
+    fill-opacity: 0.3;
+    stroke: var(--accent-secondary);
+    stroke-width: 1.5;
+  }
+  .job-guide {
+    stroke: var(--text-secondary);
+    stroke-dasharray: 2 3;
+    stroke-width: 1.5;
+  }
+  .job-flow-labels {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    margin-top: 0.75rem;
+  }
+  .job-flow-labels ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0.35rem;
+    text-align: center;
+  }
+  .job-flow-labels li {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+  }
+  .job-flow-labels b {
+    color: var(--text-primary);
+    display: block;
+  }
+  .job-flow-labels em {
+    color: var(--text-primary);
+    display: block;
+    font-size: var(--job-size-eyebrow);
+    font-style: normal;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .job-sw {
+    border-radius: 50%;
+    box-sizing: border-box;
+    display: inline-block;
+    height: 0.6rem;
+    margin-right: 0.35rem;
+    width: 0.6rem;
+  }
+  .job-sw.job-go {
+    background: var(--accent-secondary);
+  }
+  .job-sw.job-stop {
+    background: var(--text-muted);
+  }
+  .job-sw.job-key {
+    background: var(--accent-primary);
+  }
+  .job-sw.job-still {
+    border: 2px solid var(--accent-secondary);
+  }
+  .job-readout,
+  .job-aside {
+    color: var(--job-text-note);
+    font-size: var(--job-size-note);
+    margin: 0.75rem 0 0;
+    min-height: 1.4em;
+  }
+  table {
+    border-collapse: collapse;
+    font-size: var(--job-size-note);
+    table-layout: fixed;
+    width: 100%;
+  }
+  th,
+  td {
+    border-bottom: 1px solid var(--border-color);
+    color: var(--job-text-note);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    padding: 0.4rem 0.5rem;
+    text-align: left;
+    vertical-align: middle;
+  }
+  thead th {
+    color: var(--text-primary);
+  }
+  th:first-child {
+    width: 28%;
+  }
+  .job-bar {
+    width: 22%;
+  }
+  .job-bar svg {
+    display: block;
+    max-height: 1.25rem;
+    width: 100%;
+  }
+  .job-num {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: right;
+    width: 14%;
+  }
+
+  @media (max-width: 600px) {
+    .job-fv > input,
+    .job-fv-switch,
+    .job-fv-flow {
+      display: none !important;
+    }
+    .job-fv-bars {
+      display: block !important;
+    }
+    th,
+    td {
+      padding: 0.4rem 0.25rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .job-fv > input:checked + label {
+      border: 3px solid Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .job-band {
+      transition: none;
+    }
+  }
+</style>

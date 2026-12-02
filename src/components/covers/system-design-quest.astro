@@ -1,0 +1,39 @@
+---
+/**
+ * System Design Quest's card cover: a request's path through a small design, from client to database, and the
+ * points it earns. Drawn in ProjectCover's frame.
+ */
+import ProjectCover from '../ProjectCover.astro';
+---
+<ProjectCover id="sdq">
+    <defs>
+        <marker id="sdq-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path class="fill-red" d="M0 0 L10 5 L0 10 z" />
+        </marker>
+    </defs>
+    <path class="line hot" d="M150 200 H188" marker-end="url(#sdq-arrow)" />
+    <path class="line" d="M318 200 C338 200 338 120 362 120" />
+    <path class="line hot" d="M318 200 H362" marker-end="url(#sdq-arrow)" />
+    <path class="line" d="M318 200 C338 200 338 280 362 280" />
+    <path class="line" d="M458 120 C482 120 482 150 504 150" />
+    <path class="line" d="M458 200 C482 200 482 150 504 150" />
+    <path class="line hot" d="M458 200 C482 200 482 250 502 250" marker-end="url(#sdq-arrow)" />
+    <path class="line" d="M458 280 C482 280 482 250 504 250" />
+    <rect class="box hot" x="40" y="176" width="110" height="48" rx="12" />
+    <text class="middle" x="95" y="200">client</text>
+    <rect class="box hot" x="190" y="176" width="128" height="48" rx="12" />
+    <text class="middle" x="254" y="200">balancer</text>
+    <rect class="box" x="362" y="98" width="96" height="44" rx="12" />
+    <text class="middle" x="410" y="120">api</text>
+    <rect class="box hot" x="362" y="178" width="96" height="44" rx="12" />
+    <text class="middle" x="410" y="200">api</text>
+    <rect class="box" x="362" y="258" width="96" height="44" rx="12" />
+    <text class="middle" x="410" y="280">api</text>
+    <rect class="box" x="504" y="128" width="96" height="44" rx="12" />
+    <text class="middle" x="552" y="150">cache</text>
+    <rect class="box hot" x="504" y="228" width="96" height="44" rx="22" />
+    <text class="middle" x="552" y="250">db</text>
+    <rect class="fill-red" x="504" y="294" width="96" height="34" rx="17" />
+    <text class="middle on-red" x="552" y="311">+15 XP</text>
+    <text class="tag" x="40" y="64">DESIGN IT END TO END</text>
+</ProjectCover>

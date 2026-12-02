@@ -1,0 +1,39 @@
+// @ts-check
+import { defineConfig } from "astro/config"
+import react from "@astrojs/react"
+import mdx from "@astrojs/mdx"
+import sitemap from "@astrojs/sitemap"
+import { satteri } from "@astrojs/markdown-satteri"
+import { cleanHeadingIdsPlugin } from "./src/lib/headingIds.mjs"
+
+// https://astro.build/config
+export default defineConfig({
+  site: "https://daowolf.com",
+  output: "static",
+  // Astro 7 defaults to 'jsx', which drops whitespace at line breaks next to
+  // elements (e.g. "talk," + a link on the next line in initiative-playbook).
+  compressHTML: true,
+  redirects: {
+    // PERMANENT: never remove (Oleg, 28 Oct 2026). The Quest moved under
+    // /projects/ on 28 Oct 2026 and its first address must keep working.
+    // A static site can't send a 301, so this builds a page that forwards at
+    // once. SystemDesignQuest.test.ts pins it.
+    "/system-design-quest": "/projects/system-design-quest/",
+  },
+  integrations: [react(), mdx(), sitemap()],
+  vite: {
+    build: {
+      // Keep CSS syntax that Astro 5 (Vite 6) produced, e.g. (max-width: 768px)
+      // rather than (width <= 768px), which Safari only supports from 16.4.
+      cssTarget: ["chrome87", "edge88", "firefox78", "safari14"],
+    },
+  },
+  markdown: {
+    // Astro's own Markdown processor, with one addition: heading ids without invisible characters or a leading
+    // emoji (src/lib/headingIds.mjs).
+    processor: satteri({ hastPlugins: [cleanHeadingIdsPlugin()] }),
+    shikiConfig: {
+      theme: "dracula",
+    },
+  },
+})
