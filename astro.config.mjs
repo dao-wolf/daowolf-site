@@ -22,6 +22,10 @@ export default defineConfig({
   },
   integrations: [react(), mdx(), sitemap()],
   vite: {
+    // Pin the tsconfig, so module lookups never climb into a parent folder's config.
+    // Without this, tests fail when the repo is checked out inside a folder that has
+    // its own tsconfig.json which can't be loaded from there.
+    tsconfig: "./tsconfig.json",
     build: {
       // Keep CSS syntax that Astro 5 (Vite 6) produced, e.g. (max-width: 768px)
       // rather than (width <= 768px), which Safari only supports from 16.4.
