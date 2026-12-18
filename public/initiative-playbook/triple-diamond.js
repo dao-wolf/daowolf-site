@@ -404,9 +404,7 @@ class TripleDiamondPlaybook extends HTMLElement {
     const root = this.shadowRoot;
     const focusKey = root.activeElement?.dataset?.focusKey;
     const scrollLeft = root.querySelector('.diagram.full')?.scrollLeft || 0;
-    // A comment typed but not yet added belongs to its sticky: keep it while the same sticky stays open.
-    const draftBox = root.querySelector('[data-comment] input');
-    const draft = draftBox?.value ? { key: draftBox.dataset.focusKey, text: draftBox.value } : null;
+    const draft = this.#commentDraft();
     const levels = this.#levels();
     const tabs = this.#pack.phases.map((phase) => `<button type="button" data-tab="${escapeHtml(phase.id)}" data-focus-key="tab:${escapeHtml(phase.id)}"
       aria-pressed="${phase.id === this.#phase}">${escapeHtml(phase.short || phase.label)}${levels ? ` · ${escapeHtml(this.#tabText(levels.get(phase.id)))}` : ''}</button>`).join('');
@@ -443,9 +441,36 @@ class TripleDiamondPlaybook extends HTMLElement {
     this.#wire();
     const diagram = root.querySelector('.diagram.full');
     if (diagram) diagram.scrollLeft = scrollLeft;
-    const box = root.querySelector('[data-comment] input');
-    if (draft && box?.dataset.focusKey === draft.key) box.value = draft.text;
+    this.#restoreCommentDraft(draft);
     if (focusKey) root.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  }
+
+  // A comment typed but not yet added belongs to its sticky: keep it while the same sticky stays open.
+  #commentDraft() {
+    const box = this.shadowRoot.querySelector('[data-comment] input');
+    return box?.value ? { key: box.dataset.focusKey, text: box.value } : null;
+  }
+
+  #restoreCommentDraft(draft) {
+    const box = this.shadowRoot.querySelector('[data-comment] input');
+    if (draft && box?.dataset.focusKey === draft.key) box.value = draft.text;
+  }
+
+  #submitComment(form) {
+    const box = form.elements.text;
+    const text = box.value;
+    box.value = ''; // sent, so the next render must not bring it back as a draft
+    this.#update(addComment(this.#initiative, this.#item, text));
+  }
+
+  async #importFile(file) {
+    try {
+      const imported = validateInitiative(this.#pack, JSON.parse(await file.text()));
+      this.#item = null; // only once the file proved valid, so a bad file leaves the open sticky as it was
+      this.#update(imported);
+    } catch (error) {
+      alert(`That file isn't a valid initiative for this playbook: ${error.message}`);
+    }
   }
 
   #selectPhase(id) {
@@ -497,10 +522,7 @@ class TripleDiamondPlaybook extends HTMLElement {
     });
     root.querySelector('[data-comment]')?.addEventListener('submit', (event) => {
       event.preventDefault();
-      const box = event.target.elements.text;
-      const text = box.value;
-      box.value = ''; // sent, so the next render must not bring it back as a draft
-      this.#update(addComment(this.#initiative, this.#item, text));
+      this.#submitComment(event.target);
     });
     root.querySelector('[data-action="export-md"]').addEventListener('click', () => {
       this.#download(`${this.#slug()}.md`, toMarkdown(this.#pack, this.#initiative), 'text/markdown');
@@ -510,16 +532,9 @@ class TripleDiamondPlaybook extends HTMLElement {
     });
     const picker = root.querySelector('[data-import]');
     root.querySelector('[data-action="import"]').addEventListener('click', () => picker.click());
-    picker.addEventListener('change', async () => {
+    picker.addEventListener('change', () => {
       const file = picker.files?.[0];
-      if (!file) return;
-      try {
-        const imported = validateInitiative(this.#pack, JSON.parse(await file.text()));
-        this.#item = null;
-        this.#update(imported);
-      } catch (error) {
-        alert(`That file isn't a valid initiative for this playbook: ${error.message}`);
-      }
+      if (file) this.#importFile(file);
     });
     root.querySelector('[data-action="sample"]')?.addEventListener('click', () => {
       if (confirm('Replace your initiative with the sample? Export it first if you want to keep it.')) {

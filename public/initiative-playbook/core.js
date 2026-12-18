@@ -61,35 +61,63 @@ export function newInitiative(pack, title = 'Untitled initiative') {
   return { schema: SCHEMA_VERSION, pack: pack.id, title, statement: '', created: today(), items: {} };
 }
 
+const failInitiative = (message) => { throw new PlaybookError(`initiative: ${message}`); };
+
+/** A plain object: not null, not a list. */
+function isPlainObject(value) {
+  if (!value || typeof value !== 'object') return false;
+  return !Array.isArray(value);
+}
+
+/** One item's saved state must be an object whose lists are lists. */
+function validateEntryShape(id, entry) {
+  if (!isPlainObject(entry)) failInitiative(`item "${id}" is not an object`);
+  for (const key of ['signals', 'markers', 'comments']) {
+    if (entry[key] != null && !Array.isArray(entry[key])) failInitiative(`item "${id}": "${key}" must be a list`);
+  }
+}
+
+function validateEntryText(id, entry) {
+  if (entry.owner != null && typeof entry.owner !== 'string') failInitiative(`item "${id}" has an owner that is not text`);
+  if (entry.agreed != null && !['yes', 'no'].includes(entry.agreed)) failInitiative(`item "${id}" has agreement "${entry.agreed}"`);
+}
+
+function validateKnownIds(id, kind, values, knownIds) {
+  for (const value of values) {
+    if (!knownIds.has(value)) failInitiative(`item "${id}" has unknown ${kind} "${value}"`);
+  }
+}
+
+function validateComments(id, comments) {
+  for (const comment of comments) {
+    if (!comment || typeof comment !== 'object') failInitiative(`item "${id}" has a comment that is not an object`);
+    if (typeof comment.text !== 'string') failInitiative(`item "${id}" has a comment without text`);
+    if (typeof comment.at !== 'string') failInitiative(`item "${id}" has a comment without a date`);
+  }
+}
+
+function validateEntry(id, entry, known) {
+  validateEntryShape(id, entry);
+  validateEntryText(id, entry);
+  validateKnownIds(id, 'signal', entry.signals || [], known.signals);
+  validateKnownIds(id, 'marker', entry.markers || [], known.markers);
+  validateComments(id, entry.comments || []);
+}
+
 /** Check an initiative against its pack. Unknown ids fail loudly rather than vanish silently. */
 export function validateInitiative(pack, initiative) {
-  const fail = (message) => { throw new PlaybookError(`initiative: ${message}`); };
-  if (!initiative || typeof initiative !== 'object') fail('not an object');
-  if (initiative.schema !== SCHEMA_VERSION) fail(`unsupported schema ${initiative.schema}`);
-  if (typeof initiative.title !== 'string') fail('missing title');
-  if (!initiative.items || typeof initiative.items !== 'object' || Array.isArray(initiative.items)) fail('missing items');
-  const itemIds = new Set([...pack.goals, ...pack.activities].map((item) => item.id));
-  const signalIds = new Set(pack.signals.map((signal) => signal.id));
-  const markerIds = new Set(pack.markers.map((marker) => marker.id));
+  if (!initiative || typeof initiative !== 'object') failInitiative('not an object');
+  if (initiative.schema !== SCHEMA_VERSION) failInitiative(`unsupported schema ${initiative.schema}`);
+  if (typeof initiative.title !== 'string') failInitiative('missing title');
+  if (!isPlainObject(initiative.items)) failInitiative('missing items');
+  const known = {
+    items: new Set([...pack.goals, ...pack.activities].map((item) => item.id)),
+    signals: new Set(pack.signals.map((signal) => signal.id)),
+    markers: new Set(pack.markers.map((marker) => marker.id)),
+  };
   for (const [id, entry] of Object.entries(initiative.items)) {
-    if (!itemIds.has(id)) fail(`item "${id}" is not in pack "${pack.id}"`);
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail(`item "${id}" is not an object`);
-    for (const key of ['signals', 'markers', 'comments']) {
-      if (entry[key] != null && !Array.isArray(entry[key])) fail(`item "${id}": "${key}" must be a list`);
-    }
-    if (entry.owner != null && typeof entry.owner !== 'string') fail(`item "${id}" has an owner that is not text`);
-    if (entry.agreed != null && !['yes', 'no'].includes(entry.agreed)) fail(`item "${id}" has agreement "${entry.agreed}"`);
-    for (const signal of entry.signals || []) {
-      if (!signalIds.has(signal)) fail(`item "${id}" has unknown signal "${signal}"`);
-    }
-    for (const marker of entry.markers || []) {
-      if (!markerIds.has(marker)) fail(`item "${id}" has unknown marker "${marker}"`);
-    }
-    for (const comment of entry.comments || []) {
-      if (!comment || typeof comment !== 'object') fail(`item "${id}" has a comment that is not an object`);
-      if (typeof comment.text !== 'string') fail(`item "${id}" has a comment without text`);
-      if (typeof comment.at !== 'string') fail(`item "${id}" has a comment without a date`);
-    }
+    if (!known.items.has(id)) failInitiative(`item "${id}" is not in pack "${pack.id}"`);
+    validateEntry(id, entry, known);
   }
   return initiative;
 }
