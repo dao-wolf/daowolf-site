@@ -3,6 +3,9 @@
 
 export const SCHEMA_VERSION = 2;
 const SHAPES = ['half', 'diamond', 'kite-start', 'kite-end'];
+// An emoji is a short string. 16 UTF-16 units fit every emoji in the site's pack (2 each) and
+// joined sequences such as a family (11), and leave no room for markup of any use.
+const MAX_EMOJI_LENGTH = 16;
 
 export class PlaybookError extends Error {}
 
@@ -44,6 +47,9 @@ export function validatePack(pack) {
     const ids = new Set();
     for (const entry of pack[kind]) {
       if (!entry.id || !entry.label || !entry.emoji) fail(`every entry in "${kind}" needs an id, a label and an emoji`);
+      if (typeof entry.emoji !== 'string' || entry.emoji.length > MAX_EMOJI_LENGTH) {
+        fail(`"${kind}" entry "${entry.id}": the emoji must be a string of at most ${MAX_EMOJI_LENGTH} characters`);
+      }
       if (ids.has(entry.id)) fail(`duplicate ${kind} id "${entry.id}"`);
       ids.add(entry.id);
     }
@@ -55,28 +61,63 @@ export function newInitiative(pack, title = 'Untitled initiative') {
   return { schema: SCHEMA_VERSION, pack: pack.id, title, statement: '', created: today(), items: {} };
 }
 
+const failInitiative = (message) => { throw new PlaybookError(`initiative: ${message}`); };
+
+/** A plain object: not null, not a list. */
+function isPlainObject(value) {
+  if (!value || typeof value !== 'object') return false;
+  return !Array.isArray(value);
+}
+
+/** One item's saved state must be an object whose lists are lists. */
+function validateEntryShape(id, entry) {
+  if (!isPlainObject(entry)) failInitiative(`item "${id}" is not an object`);
+  for (const key of ['signals', 'markers', 'comments']) {
+    if (entry[key] != null && !Array.isArray(entry[key])) failInitiative(`item "${id}": "${key}" must be a list`);
+  }
+}
+
+function validateEntryText(id, entry) {
+  if (entry.owner != null && typeof entry.owner !== 'string') failInitiative(`item "${id}" has an owner that is not text`);
+  if (entry.agreed != null && !['yes', 'no'].includes(entry.agreed)) failInitiative(`item "${id}" has agreement "${entry.agreed}"`);
+}
+
+function validateKnownIds(id, kind, values, knownIds) {
+  for (const value of values) {
+    if (!knownIds.has(value)) failInitiative(`item "${id}" has unknown ${kind} "${value}"`);
+  }
+}
+
+function validateComments(id, comments) {
+  for (const comment of comments) {
+    if (!comment || typeof comment !== 'object') failInitiative(`item "${id}" has a comment that is not an object`);
+    if (typeof comment.text !== 'string') failInitiative(`item "${id}" has a comment without text`);
+    if (typeof comment.at !== 'string') failInitiative(`item "${id}" has a comment without a date`);
+  }
+}
+
+function validateEntry(id, entry, known) {
+  validateEntryShape(id, entry);
+  validateEntryText(id, entry);
+  validateKnownIds(id, 'signal', entry.signals || [], known.signals);
+  validateKnownIds(id, 'marker', entry.markers || [], known.markers);
+  validateComments(id, entry.comments || []);
+}
+
 /** Check an initiative against its pack. Unknown ids fail loudly rather than vanish silently. */
 export function validateInitiative(pack, initiative) {
-  const fail = (message) => { throw new PlaybookError(`initiative: ${message}`); };
-  if (!initiative || typeof initiative !== 'object') fail('not an object');
-  if (initiative.schema !== SCHEMA_VERSION) fail(`unsupported schema ${initiative.schema}`);
-  if (typeof initiative.title !== 'string') fail('missing title');
-  if (!initiative.items || typeof initiative.items !== 'object') fail('missing items');
-  const itemIds = new Set([...pack.goals, ...pack.activities].map((item) => item.id));
-  const signalIds = new Set(pack.signals.map((signal) => signal.id));
-  const markerIds = new Set(pack.markers.map((marker) => marker.id));
+  if (!initiative || typeof initiative !== 'object') failInitiative('not an object');
+  if (initiative.schema !== SCHEMA_VERSION) failInitiative(`unsupported schema ${initiative.schema}`);
+  if (typeof initiative.title !== 'string') failInitiative('missing title');
+  if (!isPlainObject(initiative.items)) failInitiative('missing items');
+  const known = {
+    items: new Set([...pack.goals, ...pack.activities].map((item) => item.id)),
+    signals: new Set(pack.signals.map((signal) => signal.id)),
+    markers: new Set(pack.markers.map((marker) => marker.id)),
+  };
   for (const [id, entry] of Object.entries(initiative.items)) {
-    if (!itemIds.has(id)) fail(`item "${id}" is not in pack "${pack.id}"`);
-    if (entry.agreed != null && !['yes', 'no'].includes(entry.agreed)) fail(`item "${id}" has agreement "${entry.agreed}"`);
-    for (const signal of entry.signals || []) {
-      if (!signalIds.has(signal)) fail(`item "${id}" has unknown signal "${signal}"`);
-    }
-    for (const marker of entry.markers || []) {
-      if (!markerIds.has(marker)) fail(`item "${id}" has unknown marker "${marker}"`);
-    }
-    for (const comment of entry.comments || []) {
-      if (typeof comment.text !== 'string') fail(`item "${id}" has a comment without text`);
-    }
+    if (!known.items.has(id)) failInitiative(`item "${id}" is not in pack "${pack.id}"`);
+    validateEntry(id, entry, known);
   }
   return initiative;
 }
@@ -98,6 +139,8 @@ export const itemsInPhase = (pack, phaseId) => [
 ];
 
 function patchItem(initiative, id, patch) {
+  // No item is open: there is nothing to change, and an entry under no id would break the next load.
+  if (typeof id !== 'string' || !id) return initiative;
   const next = clone(initiative);
   next.items[id] = { ...itemState(initiative, id), ...patch };
   return next;
@@ -217,7 +260,7 @@ export function toMarkdown(pack, initiative, exportedOn = today()) {
       `Emoji heat: **${row.level}** (${pack.signals.map((signal) => `${signal.emoji} ${row.counts[signal.id]}`).join(', ')})`);
     if (yes.length) lines.push('', '**Yes, for this initiative**', ...yes.flatMap(describe));
     if (open.length) lines.push('', '**Not decided yet**', ...open.flatMap(describe));
-    if (no.length) lines.push('', '**Not for this initiative**', ...no.map((item) => `- ${item.label}`));
+    if (no.length) lines.push('', '**Not for this initiative**', ...no.flatMap(describe));
   }
   return `${lines.join('\n')}\n`;
 }

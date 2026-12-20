@@ -325,8 +325,8 @@ class TripleDiamondPlaybook extends HTMLElement {
         <span>Faded stickies weren't selected for this initiative. A cold phase is one where nothing is happening at all.</span></div>`;
     }
     if (this.#view === 'emoji') {
-      const friction = this.#pack.signals.filter((s) => s.friction).map((s) => s.emoji).join(' ');
-      const energy = this.#pack.signals.filter((s) => !s.friction).map((s) => s.emoji).join(' ');
+      const friction = this.#pack.signals.filter((s) => s.friction).map((s) => escapeHtml(s.emoji)).join(' ');
+      const energy = this.#pack.signals.filter((s) => !s.friction).map((s) => escapeHtml(s.emoji)).join(' ');
       return `<div class="legend">
         <span>Where friction concentrates, from the ${friction} emojis.</span>
         <span><span class="swatch hot"></span>Hot: the most friction on the board</span>
@@ -334,8 +334,8 @@ class TripleDiamondPlaybook extends HTMLElement {
         <span><span class="swatch quiet"></span>Quiet: none flagged</span>
         <span>${energy} shows energy and never adds heat. Faded stickies have no emojis. It won't predict your DORA metrics. It tells you where to look.</span></div>`;
     }
-    const signals = this.#pack.signals.map((s) => `${s.emoji} ${escapeHtml(s.label)}`).join(' · ');
-    const markers = this.#pack.markers.map((m) => `${m.emoji} ${escapeHtml(m.label)}`).join(' · ');
+    const signals = this.#pack.signals.map((s) => `${escapeHtml(s.emoji)} ${escapeHtml(s.label)}`).join(' · ');
+    const markers = this.#pack.markers.map((m) => `${escapeHtml(m.emoji)} ${escapeHtml(m.label)}`).join(' · ');
     return `<div class="legend"><span>YES / NO flags: is it needed for this initiative?</span><span>${signals}</span><span>${markers}</span></div>`;
   }
 
@@ -352,7 +352,7 @@ class TripleDiamondPlaybook extends HTMLElement {
       state.owner ? `owner ${state.owner}` : '',
       state.comments.length ? `${state.comments.length} comment${state.comments.length > 1 ? 's' : ''}` : '',
     ].filter(Boolean).join(', ');
-    const meta = [tags.map((tag) => tag.emoji).join(''), state.comments.length ? `💬${state.comments.length}` : '', escapeHtml(state.owner)]
+    const meta = [tags.map((tag) => escapeHtml(tag.emoji)).join(''), state.comments.length ? `💬${state.comments.length}` : '', escapeHtml(state.owner)]
       .filter(Boolean).join(' ');
     return `<button type="button" class="sticky ${kind} ${state.agreed || ''} ${faded ? 'faded' : ''}" data-item="${escapeHtml(item.id)}"
       data-focus-key="item:${escapeHtml(item.id)}" aria-pressed="${item.id === this.#item}"
@@ -373,9 +373,9 @@ class TripleDiamondPlaybook extends HTMLElement {
       <div class="row"><span class="row-label">Needed for this initiative?</span>
         ${toggle('data-agree', 'yes', state.agreed === 'yes', 'Yes')}${toggle('data-agree', 'no', state.agreed === 'no', 'No')}</div>
       <div class="row"><span class="row-label">How's it going? (adds to the emoji heat map)</span>
-        ${this.#pack.signals.map((s) => toggle('data-signal', s.id, state.signals.includes(s.id), `${s.emoji} ${escapeHtml(s.label)}`)).join('')}</div>
+        ${this.#pack.signals.map((s) => toggle('data-signal', s.id, state.signals.includes(s.id), `${escapeHtml(s.emoji)} ${escapeHtml(s.label)}`)).join('')}</div>
       <div class="row"><span class="row-label">Practice markers</span>
-        ${this.#pack.markers.map((m) => toggle('data-marker', m.id, state.markers.includes(m.id), `${m.emoji} ${escapeHtml(m.label)}`)).join('')}</div>
+        ${this.#pack.markers.map((m) => toggle('data-marker', m.id, state.markers.includes(m.id), `${escapeHtml(m.emoji)} ${escapeHtml(m.label)}`)).join('')}</div>
       <label class="field owner">Owner<input data-owner value="${escapeHtml(state.owner)}" placeholder="Who's on it?" data-focus-key="owner:${key}"></label>
       <div class="comments"><ul>${comments}</ul>
         <form data-comment><input name="text" placeholder="Add a question or an update" aria-label="Add a comment" data-focus-key="comment:${key}"><button>Add</button></form></div>
@@ -404,6 +404,7 @@ class TripleDiamondPlaybook extends HTMLElement {
     const root = this.shadowRoot;
     const focusKey = root.activeElement?.dataset?.focusKey;
     const scrollLeft = root.querySelector('.diagram.full')?.scrollLeft || 0;
+    const draft = this.#commentDraft();
     const levels = this.#levels();
     const tabs = this.#pack.phases.map((phase) => `<button type="button" data-tab="${escapeHtml(phase.id)}" data-focus-key="tab:${escapeHtml(phase.id)}"
       aria-pressed="${phase.id === this.#phase}">${escapeHtml(phase.short || phase.label)}${levels ? ` · ${escapeHtml(this.#tabText(levels.get(phase.id)))}` : ''}</button>`).join('');
@@ -440,7 +441,36 @@ class TripleDiamondPlaybook extends HTMLElement {
     this.#wire();
     const diagram = root.querySelector('.diagram.full');
     if (diagram) diagram.scrollLeft = scrollLeft;
+    this.#restoreCommentDraft(draft);
     if (focusKey) root.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  }
+
+  // A comment typed but not yet added belongs to its sticky: keep it while the same sticky stays open.
+  #commentDraft() {
+    const box = this.shadowRoot.querySelector('[data-comment] input');
+    return box?.value ? { key: box.dataset.focusKey, text: box.value } : null;
+  }
+
+  #restoreCommentDraft(draft) {
+    const box = this.shadowRoot.querySelector('[data-comment] input');
+    if (draft && box?.dataset.focusKey === draft.key) box.value = draft.text;
+  }
+
+  #submitComment(form) {
+    const box = form.elements.text;
+    const text = box.value;
+    box.value = ''; // sent, so the next render must not bring it back as a draft
+    this.#update(addComment(this.#initiative, this.#item, text));
+  }
+
+  async #importFile(file) {
+    try {
+      const imported = validateInitiative(this.#pack, JSON.parse(await file.text()));
+      this.#item = null; // only once the file proved valid, so a bad file leaves the open sticky as it was
+      this.#update(imported);
+    } catch (error) {
+      alert(`That file isn't a valid initiative for this playbook: ${error.message}`);
+    }
   }
 
   #selectPhase(id) {
@@ -492,7 +522,7 @@ class TripleDiamondPlaybook extends HTMLElement {
     });
     root.querySelector('[data-comment]')?.addEventListener('submit', (event) => {
       event.preventDefault();
-      this.#update(addComment(this.#initiative, this.#item, event.target.elements.text.value));
+      this.#submitComment(event.target);
     });
     root.querySelector('[data-action="export-md"]').addEventListener('click', () => {
       this.#download(`${this.#slug()}.md`, toMarkdown(this.#pack, this.#initiative), 'text/markdown');
@@ -502,15 +532,9 @@ class TripleDiamondPlaybook extends HTMLElement {
     });
     const picker = root.querySelector('[data-import]');
     root.querySelector('[data-action="import"]').addEventListener('click', () => picker.click());
-    picker.addEventListener('change', async () => {
+    picker.addEventListener('change', () => {
       const file = picker.files?.[0];
-      if (!file) return;
-      try {
-        this.#item = null;
-        this.#update(validateInitiative(this.#pack, JSON.parse(await file.text())));
-      } catch (error) {
-        alert(`That file isn't a valid initiative for this playbook: ${error.message}`);
-      }
+      if (file) this.#importFile(file);
     });
     root.querySelector('[data-action="sample"]')?.addEventListener('click', () => {
       if (confirm('Replace your initiative with the sample? Export it first if you want to keep it.')) {
