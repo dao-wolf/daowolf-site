@@ -17,20 +17,32 @@ const MOTION = {
 };
 const DEFAULT_WOBBLE = 8;
 
+// Item j of `found` lies in its own lane across the diamond (-1 to 1); the ones between the two outer lanes are shifted a little.
+function laneOf(j, found, random) {
+  if (found <= 1) return 0;
+  const spacing = 2 / (found - 1);
+  const lane = -1 + spacing * j;
+  return j > 0 && j < found - 1 ? lane + (random() - 0.5) * spacing * 0.6 : lane;
+}
+
+// How late Item j starts, when the kind of Item staggers its start.
+const offsetOf = ({ j, found, motion }) => (motion.stagger ? (motion.stagger * ((j * 7) % found)) / (found - 1) : 0);
+
+// `at` is { j, found, motion }: which Item of the cloud, how many there are, and how this kind of Item moves.
+function addItem(cloud, at, random) {
+  const lane = laneOf(at.j, at.found, random);
+  cloud.lane.push(lane);
+  cloud.skew.push(random() * 2 - 1);
+  cloud.phase.push(random() * 6.283);
+  cloud.freq.push(1.1 + random() * 1.5);
+  cloud.wobble.push((at.motion.wobble || DEFAULT_WOBBLE) * (1 - lane * lane) * (0.6 + 0.4 * random()));
+  cloud.offset.push(offsetOf(at));
+  cloud.size.push(0.75 + 0.5 * random());
+}
+
 function makeCloud(found, motion, random) {
   const cloud = { count: found, trail: motion.trail || 1, lane: [], skew: [], phase: [], freq: [], wobble: [], offset: [], size: [], kept: [] };
-  const spacing = found > 1 ? 2 / (found - 1) : 0;
-  for (let j = 0; j < found; j += 1) {
-    let lane = found > 1 ? -1 + spacing * j : 0;
-    if (j > 0 && j < found - 1) lane += (random() - 0.5) * spacing * 0.6;
-    cloud.lane.push(lane);
-    cloud.skew.push(random() * 2 - 1);
-    cloud.phase.push(random() * 6.283);
-    cloud.freq.push(1.1 + random() * 1.5);
-    cloud.wobble.push((motion.wobble || DEFAULT_WOBBLE) * (1 - lane * lane) * (0.6 + 0.4 * random()));
-    cloud.offset.push(motion.stagger ? (motion.stagger * ((j * 7) % found)) / (found - 1) : 0);
-    cloud.size.push(0.75 + 0.5 * random());
-  }
+  for (let j = 0; j < found; j += 1) addItem(cloud, { j, found, motion }, random);
   return cloud;
 }
 
@@ -69,9 +81,11 @@ const SKEW_STRENGTH = 0.28;
 const edge = [0, 0];
 
 // Where Item j is when the Pass is a fraction `along` through its diamond; false while it has not started.
-// `spread` is 1 for full width and falls to 0 when a Pass is fading in (the cloud opens out).
-// `lens` is the shape of the diamond, and `strength` says how far the particles sway.
-export function cloudPoint(cloud, j, along, startX, out, spread, lens = LOOP_LENS, strength = STRENGTH) {
+// `group` is { cloud, startX, spread, lens, strength }: the cloud and where its diamond starts; `spread` is 1 for full width
+// and falls to 0 when a Pass is fading in (the cloud opens out); `lens` is the shape of the diamond (the loop when left out),
+// and `strength` says how far the particles sway (the page's own when left out).
+export function cloudPoint(group, j, along, out) {
+  const { cloud, startX, spread, lens = LOOP_LENS, strength = STRENGTH } = group;
   let s = along;
   const late = cloud.offset[j];
   if (late) s = (along - late) / (1 - late);

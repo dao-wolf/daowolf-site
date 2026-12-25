@@ -41,7 +41,9 @@ function teamLine(model, initiative) {
   ]);
 }
 
-function buildRow(model, features, initiative, index, open) {
+// `view` holds what every row shares: the model, the features and `open`.
+function buildRow(view, initiative, index) {
+  const { model, features, open } = view;
   const here = where(model, initiative);
   const content = [
     el('span', { className: 'ir-name' }, [el('b', { text: initiative.name })]),
@@ -56,8 +58,9 @@ function buildRow(model, features, initiative, index, open) {
 
 // Draws the heads and the rows into the elements the page has. `open(index)` is called when a row is chosen.
 export function drawRows({ heads, list }, model, features, open) {
+  const view = { model, features, open };
   heads.replaceChildren(...model.phases.map((name) => el('span', { text: name })));
-  list.replaceChildren(...model.initiatives.map((initiative, index) => buildRow(model, features, initiative, index, open)));
+  list.replaceChildren(...model.initiatives.map((initiative, index) => buildRow(view, initiative, index)));
 }
 
 // Puts the focus back on the row the visitor came from.

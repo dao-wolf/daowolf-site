@@ -168,12 +168,15 @@ export function createFigure(stack, drawingName, run) {
   top.querySelectorAll('.lp-bd').forEach((e) => {
     badges[e.dataset.s] = { group: e, label: e.querySelector('text'), inner: e.querySelector('.lp-bi'), pop: 0 };
   });
-  const paint = (index, reduced) => paintStep(run, index, reduced, all, badges, top);
+  const parts = { run, all, badges, top };
+  const paint = (index, reduced) => paintStep(parts, index, reduced);
   return { stack, canvas, look, name: drawingName, seals, sealState: {}, top: look.top, height: look.height, paint };
 }
 
 // The Step's state on the drawing: current and visited pills, milestones and headings, and the visit badges.
-function paintStep(run, index, reduced, all, badges, top) {
+// `parts` is { run, all, badges, top }: the run, a search through both layers of the drawing, the visit badges and the top layer.
+function paintStep(parts, index, reduced) {
+  const { run, all, badges, top } = parts;
   const step = run.steps[index];
   const seen = visitsAt(run, index);
   all('.lp-pl, .lp-tk').forEach((e) => {
@@ -192,18 +195,25 @@ function paintStep(run, index, reduced, all, badges, top) {
   if (name) name.textContent = `Loop ${step.loop}`;
 }
 
-function paintBadge(badge, count, reduced) {
-  if (count >= 2) {
-    if (count === badge.count) return;
-    badge.label.textContent = `\u00D7${count}`;
-    if (count > (badge.count || 0) && !reduced) {
-      badge.pop ^= 1;
-      badge.inner.setAttribute('class', `lp-bi ${badge.pop ? 'pa' : 'pb'}`);
-    }
-    badge.group.setAttribute('visibility', 'visible');
-  } else if (badge.count >= 2) {
-    badge.group.setAttribute('visibility', 'hidden');
-    badge.inner.setAttribute('class', 'lp-bi');
+const isHigher = (badge, count) => count > (badge.count || 0);
+
+function showBadge(badge, count, reduced) {
+  if (count === badge.count) return;
+  badge.label.textContent = `\u00D7${count}`;
+  if (isHigher(badge, count) && !reduced) {
+    badge.pop ^= 1;
+    badge.inner.setAttribute('class', `lp-bi ${badge.pop ? 'pa' : 'pb'}`);
   }
+  badge.group.setAttribute('visibility', 'visible');
+}
+
+function hideBadge(badge) {
+  badge.group.setAttribute('visibility', 'hidden');
+  badge.inner.setAttribute('class', 'lp-bi');
+}
+
+function paintBadge(badge, count, reduced) {
+  if (count >= 2) showBadge(badge, count, reduced);
+  else if (badge.count >= 2) hideBadge(badge);
   badge.count = count;
 }

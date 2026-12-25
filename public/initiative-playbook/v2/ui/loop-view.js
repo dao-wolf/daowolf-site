@@ -27,9 +27,10 @@ async function loadLoopRun() {
 }
 
 // Everything the view knows, in one place, for its parts to share. `running` is what is built once the file has loaded.
-const newContext = (model, strength) => ({
+const newContext = (model, strength, report) => ({
   model,
   strength,
+  report, // told whether the drawing could be shown: true once it is built, false when it could not be
   panel: findPanel(),
   reducedQuery: matchMedia('(prefers-reduced-motion: reduce)'),
   wanted: false, // the visitor is in the Loop view
@@ -58,7 +59,7 @@ function build({ model, strength, panel }, run) {
   const stacks = [panel.wideStack, panel.phoneStack];
   const ether = buildEther(Math.max(...names.map((n) => DRAWINGS[n].ether)));
   const figures = names.map((name, i) => createFigure(stacks[i], name, run));
-  const painters = figures.map((figure, i) => createPainter(figure, run.stages, DRAWINGS[names[i]], ether, timeline.events));
+  const painters = figures.map((figure, i) => createPainter(figure, DRAWINGS[names[i]], { stages: run.stages, ether, events: timeline.events }));
   const scenes = names.map((name) => createScene(timeline, run.passes, name, strength));
   return { run, timeline, palette, figures, painters, scenes, clock: 0, wasPlaying: false };
 }
@@ -79,7 +80,7 @@ function showControls({ panel, reducedQuery }, state) {
   // At an end of a run that stops there, the button stays where it is, keeps the focus and says it is unavailable.
   panel['lp-prev'].setAttribute('aria-disabled', String(!state.edges.previous));
   panel['lp-next'].setAttribute('aria-disabled', String(!state.edges.next));
-  // while it plays the readout is quiet; a step I asked for is read out, even though it glides there
+  // while it plays the readout is quiet; a step the visitor asked for is read out, even though it glides there
   const mode = state.playing ? 'off' : 'polite';
   panel['lp-live'].setAttribute('aria-live', mode);
   panel['lp-plive'].setAttribute('aria-live', mode);
@@ -168,8 +169,8 @@ function turnInto(ctx, target) {
 // The loop run, fetched and built once. A failure is shown in words and the next opening tries again.
 function load(ctx) {
   ctx.loading ||= loadLoopRun()
-    .then((run) => { ctx.running = build(ctx, run); wire(ctx); if (ctx.shape !== 1) applyShape(ctx); })
-    .catch((reason) => { ctx.running = null; ctx.loading = null; showFailure(ctx, reason); });
+    .then((run) => { ctx.running = build(ctx, run); wire(ctx); if (ctx.shape !== 1) applyShape(ctx); ctx.report(true); })
+    .catch((reason) => { ctx.running = null; ctx.loading = null; showFailure(ctx, reason); ctx.report(false); });
   return ctx.loading;
 }
 
@@ -194,8 +195,9 @@ function leave(ctx) {
 
 // `model` (the sample run) lets the view check that each initiative's Step is a Step of its Stage.
 // `strength` is how the animation looks and moves (loop-strength.js); the page uses the one set it has.
-export function createLoopView({ model, strength = STRENGTH }) {
+// `report(shown)` is called each time the file has been tried: true when the drawing was built, false when it could not be.
+export function createLoopView({ model, strength = STRENGTH, report = () => {} }) {
   if (!model) throw new Error('the loop view needs the sample run to check its steps against');
-  const ctx = newContext(model, strength);
+  const ctx = newContext(model, strength, report);
   return { enter: (opening) => enter(ctx, opening), leave: () => leave(ctx), turnInto: (target) => turnInto(ctx, target) };
 }

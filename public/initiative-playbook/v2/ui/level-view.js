@@ -27,16 +27,24 @@ const initiativeOf = ({ model, state }) => model.initiatives[state.initiative];
 
 const headingOf = (initiative) => (initiative.waiting ? `${initiative.name}: waiting on ${initiative.waiting}` : initiative.name);
 
+// The shape switch is shown while there is a drawing to turn, and hidden when there is none (a switch with no drawing does nothing).
+function showShapes({ shapes }, shown) {
+  if (shapes) shapes.hidden = !shown;
+}
+
 // The drawing is loaded the first time an initiative is opened, not before.
 // A file that failed to load stays failed in the browser until the page is reloaded, so the failure is kept, the
-// drawing's place says to reload, and the empty box and its buttons are hidden. Tiles, team and tasks go on working.
+// drawing's place says to reload, and the empty box, its buttons and the shape switch are hidden. Tiles, team and tasks go on working.
+// When the drawing's file is read but cannot be shown, the drawing's place says so and the switch is hidden until a later opening shows it.
 async function withLoop(ctx, action) {
-  ctx.loop ||= import('./loop-view.js').then(({ createLoopView }) => createLoopView({ model: ctx.model }));
+  const start = ({ createLoopView }) => createLoopView({ model: ctx.model, report: (shown) => showShapes(ctx.refs, shown) });
+  ctx.loop ||= import('./loop-view.js').then(start);
   let loop;
   try { loop = await ctx.loop; } catch {
     ctx.refs.loopMessage.textContent = DRAWING_LOST;
     ctx.refs.loopMessage.hidden = false;
     ctx.refs.loopMain.hidden = true;
+    showShapes(ctx.refs, false);
     return;
   }
   action(loop);
@@ -122,9 +130,10 @@ function showStep(ctx, index) {
   apply(ctx, known ? open(ctx.state, index, ctx.model.initiatives.length) : backOut(ctx.state));
 }
 
-// The second click of a double click on a row lands on whatever is now under the pointer, such as a tile. It does nothing.
+// The second click of a double click on a row lands on whatever is now under the pointer: a tile, the way back, or the link to the
+// manual board. It does nothing, anywhere on the page. A click made on purpose, a moment later, is a first click or comes after the moment.
 function ignoreDoubleClick(ctx) {
-  ctx.refs.oneView.addEventListener('click', (event) => {
+  ctx.refs.oneView.closest('.ipb2').addEventListener('click', (event) => {
     if (event.detail < 2 || performance.now() - ctx.openedAt > DOUBLE_CLICK_MS) return;
     event.stopPropagation();
     event.preventDefault();

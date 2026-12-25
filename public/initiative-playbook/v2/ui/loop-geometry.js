@@ -90,13 +90,21 @@ export const IDEA_LEAD_IN_SAMPLES = sampleCurves([IDEA_LEAD_IN]);
 
 // Half-height of a diamond against distance along its outer arc, resampled to equal steps. This is the loop (shape 1).
 // It is never changed: another shape is another table, made by createLens.
-const LOOP = (() => {
-  const curve = arcCurve(0, false); const n = 240; const K = 120;
+const LOOP = makeLoop(240, 120);
+
+// The outer arc cut into n steps: the points, and the distance along the arc to each of them.
+function sampleArc(curve, n) {
   const points = []; const distance = [0];
   for (let k = 0; k <= n; k += 1) {
     points.push(curvePoint(curve, k / n));
     if (k) distance.push(distance[k - 1] + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]));
   }
+  return { points, distance };
+}
+
+// The table of the loop: K + 1 equal steps along the arc of the first diamond, cut from `n` samples.
+function makeLoop(n, K) {
+  const { points, distance } = sampleArc(arcCurve(0, false), n);
   const xs = []; const hs = []; const length = distance[n];
   let j = 1;
   for (let k = 0; k <= K; k += 1) {
@@ -107,7 +115,7 @@ const LOOP = (() => {
     hs.push(CENTRE_Y - (points[j - 1][1] + (points[j][1] - points[j - 1][1]) * f));
   }
   return Object.freeze({ K, xs: Object.freeze(xs), hs: Object.freeze(hs), length, shape: 1 });
-})();
+}
 
 export const LOOP_LENS = LOOP;
 export const DIAMOND_ARC_LENGTH = LOOP.length;
@@ -127,9 +135,10 @@ export function createLens(shape = 1, corner = 0) {
   return Object.freeze({ K: LOOP.K, xs: LOOP.xs, hs: Object.freeze(hs), length: LOOP.length, shape: blend });
 }
 
-// The points of one edge of a diamond (u = -1 over, 1 under) between two places in the table.
-export const edgePoints = (lens, diamond, u, from = 0, to = lens.K) => lens.xs.slice(from, to + 1)
-  .map((x, i) => [DIAMOND_X[diamond] + x, CENTRE_Y + u * lens.hs[from + i]]);
+// The points of one edge of a diamond between two places in the table (`span` is { from, to }; the whole edge when left out).
+// A track is `{ diamond, lane }`: the diamond, and the lane in it (-1 over, 1 under, 0 the middle).
+export const edgePoints = (lens, track, span = { from: 0, to: lens.K }) => lens.xs.slice(span.from, span.to + 1)
+  .map((x, i) => [DIAMOND_X[track.diamond] + x, CENTRE_Y + track.lane * lens.hs[span.from + i]]);
 
 // How far along its outer arc a diamond is at x units from its start.
 export function fractionAtX(x) {
@@ -149,12 +158,16 @@ export function lensAt(lens, s, out) {
   out[1] = lens.hs[i] + (lens.hs[i + 1] - lens.hs[i]) * r;
 }
 
-// A point of a diamond at fraction s of its outer arc, in lane u (-1 and 1 are the two tracks, 0 the middle).
-export function lanePoint(lens, diamond, s, u, out) {
+// A point of a track at fraction s of the diamond's outer arc.
+export function lanePoint(lens, track, s, out) {
   lensAt(lens, s, out);
-  out[0] += DIAMOND_X[diamond];
-  out[1] = CENTRE_Y + u * out[1];
+  out[0] += DIAMOND_X[track.diamond];
+  out[1] = CENTRE_Y + track.lane * out[1];
 }
+
+// One track, written over and over, so that the points of a drawing need no new object each.
+const scratch = { diamond: 0, lane: 0 };
+function trackOf(diamond, lane) { scratch.diamond = diamond; scratch.lane = lane; return scratch; }
 
 /* ---------- smoothing and colour level ---------- */
 
@@ -186,12 +199,15 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 const sideOf = (legIndex, u) => (legIndex % 2 ? -u : u);
 
 // The curve into the stage: from the end of the last leg, along the track, to the stage's own point.
-function curveInto(lens, route, f, u, out) {
+// A ride is `{ route, lane }`: a way back, and the lane (-1 to 1) a light travels it in.
+function curveInto(lens, ride, f, out) {
+  const { route } = ride;
+  const u = ride.lane;
   const { last, targetX, angle } = route;
   const lane = sideOf(route.legs.length - 1, u);
   const here = [0, 0]; const before = [0, 0];
-  lanePoint(lens, last.diamond, last.b, lane, here);
-  lanePoint(lens, last.diamond, last.b + 0.02, lane, before);
+  lanePoint(lens, trackOf(last.diamond, lane), last.b, here);
+  lanePoint(lens, trackOf(last.diamond, lane), last.b + 0.02, before);
   const dx = here[0] - before[0]; const dy = here[1] - before[1]; const n = Math.hypot(dx, dy) || 1;
   const reach = CURVE_REACH * Math.hypot(here[0] - targetX, here[1] - CENTRE_Y);
   const side = Math.sign(Math.abs(here[1] - CENTRE_Y) > 1 ? here[1] - CENTRE_Y : dy);
@@ -213,9 +229,10 @@ function buildRoute(legs, targetX, angle) {
   });
   const route = { legs: parts, length: c, last: parts[parts.length - 1], targetX, angle, pourLength: 0 };
   const p = [0, 0]; const q = [0, 0];
-  curveInto(LOOP, route, 0, 1, q);
+  const ride = { route, lane: 1 };
+  curveInto(LOOP, ride, 0, q);
   for (let n = 1; n <= POUR_SAMPLES; n += 1) {
-    curveInto(LOOP, route, n / POUR_SAMPLES, 1, p);
+    curveInto(LOOP, ride, n / POUR_SAMPLES, p);
     route.pourLength += Math.hypot(p[0] - q[0], p[1] - q[1]);
     q[0] = p[0]; q[1] = p[1];
   }
@@ -238,15 +255,18 @@ export const ROUTES = [
   buildRoute([{ diamond: 2, a: 1, b: 0 }, { diamond: 1, a: 1, b: 0 }, { diamond: 0, a: 1, b: FRACTION_AT_45 }], IDEA_ARRIVAL, INTO_IDEA),
 ];
 
-// A point d units along a way back in lane u.
-export function routePoint(lens, route, d, u, out) {
-  if (d <= route.length) {
-    let li = 0;
-    const legs = route.legs;
-    while (li < legs.length - 1 && d > legs[li].to) li += 1;
-    const l = legs[li];
-    lanePoint(lens, l.diamond, l.a + (l.b - l.a) * Math.min(1, Math.max(0, (d - l.from) / (l.length || 1))), sideOf(li, u), out);
-    return;
-  }
-  curveInto(lens, route, Math.min(1, (d - route.length) / route.pourLength), u, out);
+// The point d units along a ride: along the legs of the way back, then on the curve into the stage.
+export function routePoint(lens, ride, d, out) {
+  const { route } = ride;
+  if (d <= route.length) legPoint(lens, ride, d, out);
+  else curveInto(lens, ride, Math.min(1, (d - route.length) / route.pourLength), out);
+}
+
+function legPoint(lens, ride, d, out) {
+  const { legs } = ride.route;
+  let li = 0;
+  while (li < legs.length - 1 && d > legs[li].to) li += 1;
+  const l = legs[li];
+  const s = l.a + (l.b - l.a) * Math.min(1, Math.max(0, (d - l.from) / (l.length || 1)));
+  lanePoint(lens, trackOf(l.diamond, sideOf(li, ride.lane)), s, out);
 }

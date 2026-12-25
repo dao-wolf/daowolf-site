@@ -4,7 +4,9 @@ import { phaseWords, symbolOrder, teamIn, where } from '../domain/initiatives.js
 import { el } from './dom.js';
 import { symbolKey, symbolRow } from './symbols.js';
 
-function buildTile(model, initiative, phase, here, choose) {
+// `view` holds what every tile shares: the model, the initiative, the phase it is in (`here`) and `choose`.
+function buildTile(view, phase) {
+  const { model, initiative, here, choose } = view;
   const started = phase <= here;
   const head = el('span', { className: 'tile-head' }, [el('b', { className: 'tile-name', text: model.phases[phase] })]);
   if (phase === here) head.append(el('span', { className: 'tile-now', text: 'Now' }));
@@ -20,8 +22,8 @@ function buildTile(model, initiative, phase, here, choose) {
 // Draws the tiles of one initiative, and the key. `choose(phase)` is called when a tile is pressed.
 // The team (which opens after the tile that was pressed) lives in the same box as the tiles, so it is kept.
 export function drawTiles({ tiles, team, key }, model, initiative, choose) {
-  const here = where(model, initiative).phase;
-  tiles.replaceChildren(...model.phases.map((_, phase) => buildTile(model, initiative, phase, here, choose)), team);
+  const view = { model, initiative, here: where(model, initiative).phase, choose };
+  tiles.replaceChildren(...model.phases.map((_, phase) => buildTile(view, phase)), team);
   key.replaceChildren(...symbolKey());
 }
 

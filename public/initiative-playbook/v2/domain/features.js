@@ -2,7 +2,7 @@
 // Plain values and functions, nothing from the browser. The strict reader refuses anything unexpected.
 // Its messages say what is wrong in general words and never repeat what was rejected.
 
-// Every part, in the order the file lists them. The sample label and the booking button are not parts: they always show.
+// Every part, in the order the file lists them. The sample label is not a part: it always shows.
 export const PARTS = ['shape-switch', 'team-tiles', 'task-cards', 'row-team'];
 
 const MAX_LINE = 120;

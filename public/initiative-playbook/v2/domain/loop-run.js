@@ -59,17 +59,27 @@ function readPasses(raw) {
   });
 }
 
+// A Step names exactly one of a Stage of its Phase or a Milestone of its Phase.
+function needStepTarget(s, run) {
+  need((s.stage === null) !== (s.milestone === null), 'a step names one stage or one milestone');
+  if (s.stage !== null) need(run.stages.some((x) => x.key === s.stage && x.phase === s.phase), 'step stage is unknown or in another phase');
+  else need(run.milestones.some((x) => x.key === s.milestone && x.phase === s.phase), 'step milestone is unknown or in another phase');
+}
+
+// The loop number stays or goes up by one, and the first Step is in loop 1.
+function needStepLoop(s, loop, index) {
+  need(Number.isInteger(s.loop) && s.loop >= loop && s.loop <= loop + 1 && (index > 0 || s.loop === 1), 'loop');
+}
+
 // Every Step names a known Phase and exactly one of a Stage of that Phase or a Milestone of that Phase.
 function readSteps(raw, run) {
   need(isList(raw, 1, 60), 'steps');
   let loop = 1;
   return raw.map((s, index) => {
     need(s && isIndex(s.phase, run.phases.length), 'step phase');
-    need((s.stage === null) !== (s.milestone === null), 'a step names one stage or one milestone');
-    if (s.stage !== null) need(run.stages.some((x) => x.key === s.stage && x.phase === s.phase), 'step stage is unknown or in another phase');
-    else need(run.milestones.some((x) => x.key === s.milestone && x.phase === s.phase), 'step milestone is unknown or in another phase');
+    needStepTarget(s, run);
     need(MOVES.includes(s.move), 'move');
-    need(Number.isInteger(s.loop) && s.loop >= loop && s.loop <= loop + 1 && (index > 0 || s.loop === 1), 'loop');
+    needStepLoop(s, loop, index);
     need(isText(s.caption), 'caption');
     loop = s.loop;
     return { phase: s.phase, stage: s.stage, milestone: s.milestone, move: s.move, loop: s.loop, caption: s.caption };

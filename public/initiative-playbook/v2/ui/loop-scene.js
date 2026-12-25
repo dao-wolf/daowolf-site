@@ -47,28 +47,68 @@ function tokenAt(s, lt, strength) {
   return at(head[0], head[1], 1, trail);
 }
 
-function cloudAt(s, lt, clouds, lens, strength) {
+// How much of a group of particles is seen: it fades in and out at the ends of its time.
+function cloudFade(s, lt) {
+  const fade = s.fadeIn ? smooth(lt / (s.fadeIn * 0.5)) : 1;
+  return s.fadeOut ? fade * (1 - smooth((lt - (s.duration - s.fadeOut)) / s.fadeOut)) : fade;
+}
+
+// A group that is not fading in opens out gently, as the strength asks (0 opens it at once).
+const cloudOpening = (s, along, strength) => (strength.opening && !s.fadeIn ? 0.12 + 0.88 * smooth((along - s.from) / strength.opening) : 1);
+
+// The short tail behind particle j: up to three earlier places, ending where it has not started yet.
+function addTail(group, j, along, p) {
+  for (let m = 1; m < 4; m += 1) {
+    if (!cloudPoint(group, j, along - TRAIL_SPAN * group.cloud.trail * m * 0.3, point)) break;
+    p.trail.push([point[0], point[1]]);
+  }
+}
+
+// Particle j of a group, or nothing while it has not started. `base` is how bright the group is.
+function particleAt(group, j, along, base) {
+  const { cloud } = group;
+  if (!cloudPoint(group, j, along, point)) return null;
+  const kept = cloud.kept[j];
+  const alpha = kept ? base : base * (1 - smooth((along - 0.5) / 0.16));
+  const p = { index: j, x: point[0], y: point[1], kept, alpha, size: cloud.size[j], phase: cloud.phase[j], trail: [] };
+  addTail(group, j, along, p);
+  return p;
+}
+
+// `view` is { lens, strength }: the shape of the diamond and how the scene moves.
+function cloudAt(s, lt, clouds, view) {
   const along = s.from + travelled(s, lt) / DIAMOND_ARC_LENGTH;
   const spread = s.fadeIn ? 1 - Math.pow(1 - Math.min(1, lt / s.fadeIn), 3) : 1;
-  let fade = s.fadeIn ? smooth(lt / (s.fadeIn * 0.5)) : 1;
-  if (s.fadeOut) fade *= 1 - smooth((lt - (s.duration - s.fadeOut)) / s.fadeOut);
-  // A group that is not fading in opens out gently, as the strength asks (0 opens it at once).
-  const opening = strength.opening && !s.fadeIn ? 0.12 + 0.88 * smooth((along - s.from) / strength.opening) : 1;
-  const start = diamondStartX(s.diamond);
-  const cloud = clouds[s.pass];
+  const fade = cloudFade(s, lt);
+  const base = fade * CLOUD_ALPHA * cloudOpening(s, along, view.strength);
+  const group = { cloud: clouds[s.pass], startX: diamondStartX(s.diamond), spread, lens: view.lens, strength: view.strength };
   const particles = [];
-  for (let j = 0; j < cloud.count; j += 1) {
-    if (!cloudPoint(cloud, j, along, start, point, spread, lens, strength)) continue;
-    const base = fade * CLOUD_ALPHA * opening;
-    const alpha = cloud.kept[j] ? base : base * (1 - smooth((along - 0.5) / 0.16));
-    const p = { index: j, x: point[0], y: point[1], kept: cloud.kept[j], alpha, size: cloud.size[j], phase: cloud.phase[j], trail: [] };
-    for (let m = 1; m < 4; m += 1) {
-      if (!cloudPoint(cloud, j, along - TRAIL_SPAN * cloud.trail * m * 0.3, start, point, spread, lens, strength)) break;
-      p.trail.push([point[0], point[1]]);
-    }
-    particles.push(p);
+  for (let j = 0; j < group.cloud.count; j += 1) {
+    const p = particleAt(group, j, along, base);
+    if (p) particles.push(p);
   }
   return { pass: s.pass, diamond: s.diamond, at: along, spread, fade, particles };
+}
+
+// The tail behind a light on a way back: up to five earlier places, 5 drawing units apart.
+function addRouteTail(stream, ride, d, p) {
+  for (let m = 1; m <= ROUTE_TRAIL_POINTS; m += 1) {
+    const back = d - m * 5 * stream.scale;
+    if (back <= 0) break;
+    routePoint(stream.lens, ride, back, point);
+    p.trail.push([point[0], point[1]]);
+  }
+}
+
+// Light k of a stream, `d` units along its ride (a way back and a lane in it).
+function lightAt(stream, ride, k, d) {
+  const { route } = ride;
+  routePoint(stream.lens, ride, d, point);
+  const x = point[0]; const y = point[1];
+  const poured = d > route.length ? (d - route.length) / route.pourLength : 0;
+  const p = { index: k, x, y, alpha: CLOUD_ALPHA * smooth(d / ROUTE_LIGHT_GAP) * (1 - smooth((poured - 0.7) / 0.3)), trail: [] };
+  addRouteTail(stream, ride, d, p);
+  return p;
 }
 
 // One light for each Carried Item, as bright as an Item going forward, one after the other along the way back.
@@ -76,22 +116,12 @@ function streamAt(s, lt, drawing, lens) {
   const route = ROUTES[s.route];
   const head = travelled(s, lt);
   const whole = route.length + route.pourLength;
+  const stream = { lens, scale: drawing.scale };
   const particles = [];
   for (let k = 0; k < s.carried; k += 1) {
     const d = head - k * ROUTE_LIGHT_GAP;
     if (d <= 0 || d >= whole) continue;
-    const lane = STREAM_LANES[k % STREAM_LANES.length];
-    routePoint(lens, route, d, lane, point);
-    const x = point[0]; const y = point[1];
-    const poured = d > route.length ? (d - route.length) / route.pourLength : 0;
-    const p = { index: k, x, y, alpha: CLOUD_ALPHA * smooth(d / ROUTE_LIGHT_GAP) * (1 - smooth((poured - 0.7) / 0.3)), trail: [] };
-    for (let m = 1; m <= ROUTE_TRAIL_POINTS; m += 1) {
-      const back = d - m * 5 * drawing.scale;
-      if (back <= 0) break;
-      routePoint(lens, route, back, lane, point);
-      p.trail.push([point[0], point[1]]);
-    }
-    particles.push(p);
+    particles.push(lightAt(stream, { route, lane: STREAM_LANES[k % STREAM_LANES.length] }, k, d));
   }
   return { route: s.route, head, particles };
 }
@@ -112,7 +142,7 @@ export function createScene(timeline, passes, drawingName, strength = STRENGTH) 
         step: timeline.stepAt(T),
         segment: index,
         token: token && token.strength > MIN_TOKEN ? token : null,
-        cloud: s.kind === 'cl' ? cloudAt(s, lt, clouds, lens, strength) : null,
+        cloud: s.kind === 'cl' ? cloudAt(s, lt, clouds, { lens, strength }) : null,
         route: s.kind === 'rf' ? streamAt(s, lt, drawing, lens) : null,
       };
     },

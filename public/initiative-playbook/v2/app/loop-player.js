@@ -58,7 +58,34 @@ function createAnnouncer(timeline, s) {
   return { state, publish, onChange(listener) { listeners.push(listener); } };
 }
 
-// The clock: asking for frames, and what one frame does to the time (a glide, or the run playing).
+// A glide: the time follows the eased move, and the move ends once it has run its time.
+function glideOn(s, at) {
+  const { now, move } = s;
+  const u = (at - move.start) / move.ms;
+  if (u >= 1) {
+    now.time = move.to;
+    s.move = null;
+    return;
+  }
+  now.time = move.from + (move.to - move.from) * ease(u);
+}
+
+// Playing: the time runs on, and play stops at the end of the run.
+function runOn(s, elapsed) {
+  const { now, range } = s;
+  now.time += elapsed;
+  if (now.time < range.end) return;
+  now.time = range.end;
+  now.playing = false;
+}
+
+// What one frame does to the time: a glide goes on, or the run plays on.
+function advance(s, at, elapsed) {
+  if (s.move) glideOn(s, at);
+  else if (s.now.playing) runOn(s, elapsed);
+}
+
+// The clock: asking for frames, and what each frame does.
 function createFrames({ clock, screen, s, publish }) {
   const stop = () => { s.now.playing = false; };
   const wantFrame = () => { if (!s.handle) s.handle = clock.requestFrame(frame); };
@@ -71,28 +98,30 @@ function createFrames({ clock, screen, s, publish }) {
     publish();
   }
 
-  function advance(at, elapsed) {
-    const { now, range, move } = s;
-    if (move) {
-      const u = (at - move.start) / move.ms;
-      if (u >= 1) { now.time = move.to; s.move = null; } else now.time = move.from + (move.to - move.from) * ease(u);
-    } else if (now.playing) {
-      now.time += elapsed;
-      if (now.time >= range.end) { now.time = range.end; now.playing = false; }
-    }
-  }
-
   function frame(at) {
     s.handle = 0;
     if (!screen.visible()) { halt(); return; }
     const elapsed = Math.min(LONGEST_FRAME, Math.max(0, at - s.lastFrame));
     s.lastFrame = at;
-    advance(at, elapsed);
+    advance(s, at, elapsed);
     publish(elapsed);
     if (s.now.playing || s.move) wantFrame();
   }
 
-  return { stop, wantFrame, dropFrame, halt };
+  // A frame is asked for, or the run is playing.
+  const isActive = () => s.handle || s.now.playing;
+
+  return { stop, wantFrame, dropFrame, halt, isActive };
+}
+
+// How long a glide to a time takes, from where the run is now.
+const glideMs = (s, glide, to) => glide * (MOVE_BASE + Math.min(MOVE_EXTRA, Math.abs(to - s.now.time) / MOVE_PER_MS));
+
+// A jump to the still frame of a Step, with no movement.
+function jumpTo({ s, timeline, publish }, index) {
+  s.move = null;
+  s.now.time = timeline.stepStill[index];
+  publish();
 }
 
 // Where the visitor can go: play, and a move to a Step (next, previous).
@@ -108,23 +137,23 @@ function createMoves({ timeline, clock, motion, screen, glide, s, publish, frame
     frames.wantFrame();
   }
 
-  const glideMs = (to) => glide * (MOVE_BASE + Math.min(MOVE_EXTRA, Math.abs(to - s.now.time) / MOVE_PER_MS));
+  const canAnimate = () => !motion.reduced() && screen.visible();
+
+  // An eased move to the still frame of a Step.
+  function glideTo(index) {
+    const to = timeline.stepStill[index];
+    s.move = { from: s.now.time, to, step: index, start: clock.now(), ms: glideMs(s, glide, to) };
+    s.lastFrame = clock.now();
+    frames.wantFrame();
+  }
 
   function goTo(target) {
     const index = stepFor(s.range, target);
     const from = s.move ? s.move.step : s.now.step;
     if (restsAt(s, timeline, index)) return; // already at rest on that step, as at an end of a range
     frames.stop();
-    if (!motion.reduced() && screen.visible() && Math.abs(index - from) <= 1) {
-      const to = timeline.stepStill[index];
-      s.move = { from: s.now.time, to, step: index, start: clock.now(), ms: glideMs(to) };
-      s.lastFrame = clock.now();
-      frames.wantFrame();
-      return;
-    }
-    s.move = null;
-    s.now.time = timeline.stepStill[index];
-    publish();
+    if (canAnimate() && Math.abs(index - from) <= 1) glideTo(index);
+    else jumpTo({ s, timeline, publish }, index);
   }
 
   const next = () => goTo((s.move ? s.move.step : s.now.step) + 1);
@@ -136,24 +165,37 @@ function createMoves({ timeline, clock, motion, screen, glide, s, publish, frame
   return { play, next, previous };
 }
 
+// A whole number from `low` up to, but not including, `high`.
+const inRange = (n, low, high) => n >= low && n < high;
+const isWholeIn = (n, low, high) => Number.isInteger(n) && inRange(n, low, high);
+
+// The first Step must be a Step of the run; the last, if given, one of its Steps from the first on.
+function checkOpening(timeline, from, last) {
+  if (!isWholeIn(from, 0, timeline.stepCount)) throw new Error('the first step is not a step of the run');
+  if (last === null) return;
+  if (!isWholeIn(last, from, timeline.stepCount)) throw new Error('the last step is not a step of the run, or comes before the first');
+}
+
+const rangeOf = (timeline, last) => (last === null
+  ? { count: timeline.stepCount, end: timeline.total, ranged: false }
+  : { count: last + 1, end: timeline.stepStill[last], ranged: true });
+
+// A run of one step shows that step at rest; otherwise it plays from the start of the first step.
+function openingTime(timeline, from, last) {
+  if (from === last) return timeline.stepStill[from];
+  return from === 0 ? 0 : timeline.stepStart[from];
+}
+
 // `from` is the Step to open at; `last` (if given) is the Step the run stops at, shown as its still frame.
 // Play, once it has stopped, starts again from the beginning of the run, never from the step it opened at.
 function createOpening({ timeline, s, publish, frames, play }) {
-  const refused = (what) => { throw new Error(what); };
   return function open({ from = 0, last = null } = {}) {
-    if (!Number.isInteger(from) || from < 0 || from >= timeline.stepCount) refused('the first step is not a step of the run');
-    if (last !== null && (!Number.isInteger(last) || last < from || last >= timeline.stepCount)) {
-      refused('the last step is not a step of the run, or comes before the first');
-    }
-    s.range = last === null
-      ? { count: timeline.stepCount, end: timeline.total, ranged: false }
-      : { count: last + 1, end: timeline.stepStill[last], ranged: true };
+    checkOpening(timeline, from, last);
+    s.range = rangeOf(timeline, last);
     frames.stop(); frames.dropFrame(); s.move = null;
-    // a run of one step shows that step at rest; otherwise it plays from the start of the first step
-    const single = from === last;
-    s.now.time = single ? timeline.stepStill[from] : from === 0 ? 0 : timeline.stepStart[from]; s.now.step = -1;
+    s.now.time = openingTime(timeline, from, last); s.now.step = -1;
     publish();
-    if (!single) play();
+    if (from !== last) play();
   };
 }
 
@@ -174,6 +216,6 @@ export function createLoopPlayer({ timeline, clock, motion, screen, glide = 1 })
     previous,
     // The page tells the player when the world changed; the player decides what that means.
     motionChanged() { if (motion.reduced()) frames.halt(); },
-    screenChanged() { if (!screen.visible() && (s.handle || s.now.playing)) frames.halt(); },
+    screenChanged() { if (!screen.visible() && frames.isActive()) frames.halt(); },
   };
 }

@@ -26,6 +26,16 @@ export function readLinks(raw) {
   };
 }
 
+const PLAIN_PARTS = { protocol: 'https:', port: '', username: '', password: '' };
+const isPlainAddress = (address) => Object.entries(PLAIN_PARTS).every(([part, value]) => address[part] === value);
+const isPlainHost = (name) => /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(name); // no braces: a placeholder is never a host
+
+// An address may be used if it is plain (https, no port, no password), its host is plain and the file names that host.
+function mayUse(booking, address) {
+  if (!isPlainAddress(address) || !isPlainHost(address.hostname)) return false;
+  return booking.hosts.some((host) => host.toLowerCase() === address.hostname);
+}
+
 // `parse(text, base)` is given by the page: it turns an address into its parts (protocol, host, port, query, origin)
 // or answers null. The domain names no browser object, so it cannot do that itself.
 
@@ -35,10 +45,7 @@ export function bookingAddress(booking, placement, parse) {
   const label = booking.sources[placement];
   const address = parse(booking.url);
   if (!label || !address) return null;
-  const allowed = booking.hosts.map((host) => host.toLowerCase());
-  const plain = address.protocol === 'https:' && address.port === '' && address.username === '' && address.password === '';
-  const plainHost = /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(address.hostname); // no braces: a placeholder is never a host
-  if (!plain || !plainHost || !allowed.includes(address.hostname)) return null;
+  if (!mayUse(booking, address)) return null;
   address.searchParams.set(booking.sourceParam, label);
   return address.href;
 }

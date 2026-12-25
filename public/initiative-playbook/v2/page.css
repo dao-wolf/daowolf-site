@@ -54,7 +54,10 @@
   padding: var(--sp-24) var(--pad-page) var(--sp-56);
 }
 
+/* The frame is what the layout is chosen by: its own width is the room the page has, whatever the window is
+   (a site may put a menu or margins beside it). A narrow frame gets the phone layout below. */
 .ipb2 .frame {
+  container-type: inline-size;
   border: var(--bw) solid var(--c-line);
   border-radius: var(--r-frame);
   background: var(--c-ground);
@@ -613,11 +616,18 @@
 
 /* ---- phones ---- */
 
+/* The page's own margin and the two tabs sit outside the frame, so they follow the window. */
 @media (max-width: 600px) {
+  .ipb2 .tabs { column-gap: var(--sp-18); }
+}
+
+/* 710px is the room the wide drawing needs: its least width (--w-fig-min, 680px), the frame's padding of
+   --sp-14 on each side, and the drawing's own border of 1px on each side. A frame narrower than that
+   cannot show the wide drawing whole, so it gets the phone layout, with every other part of the page. */
+@container (width < 710px) {
   .ipb2 .book-wide { display: none; }
   .ipb2 .book-phone { display: inline-flex; }
   .ipb2 .body { padding: var(--sp-12); }
-  .ipb2 .tabs { column-gap: var(--sp-18); }
 
   /* the row becomes a card, the way the phone page shows it */
   .ipb2 .ir-head { display: none; }
@@ -675,8 +685,14 @@
   .ipb2 .levels { display: grid; gap: var(--sp-18); }
   .ipb2 .level + .level::before { left: calc(var(--sp-12) + var(--w-symbol-node) / 2); top: calc(var(--sp-18) * -1); width: 0; height: var(--sp-18); border-top: 0; border-left: var(--bw-l) solid var(--c-line); }
   .ipb2 .level + .level:has(.node + .node) { padding-left: 0; border-left: 0; }
-  .ipb2 .lp-controls { flex-wrap: nowrap; }
-  .ipb2 .lp-controls .action { flex: 1; padding: 0 var(--sp-8); }
+  .ipb2 .lp-controls { flex-wrap: nowrap; gap: var(--sp-6); }
+  .ipb2 .lp-controls .action { flex: 1 1 auto; padding: 0 var(--sp-4); }
+}
+
+/* A frame under 340px (a window of 360px or less inside a site that has its own side margins) takes less padding, so that the three
+   buttons of the drawing stay on one line, whole words, at the text size the page has. */
+@container (width < 340px) {
+  .ipb2 .body { padding: var(--sp-8); }
 }
 
 @media (prefers-reduced-motion: reduce) {

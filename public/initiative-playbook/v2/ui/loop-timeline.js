@@ -68,7 +68,7 @@ function createBuilder(speeds) {
     at(s.t0, MILESTONE_X[milestone], { w: duration + 500, milestone, glow: 0.55, ring: 1, sparks: sparks ? 1 : 0 });
     return s;
   };
-  const cloud = (pass, from, to, extra, items) => addCloud(add, speeds, { pass, from, to, extra, items });
+  const cloud = (pass, { from, to }, extra, items) => addCloud(add, speeds, { pass, from, to, extra, items });
   const route = (index, stageKey, carried) => addRoute(add, at, speeds, { index, stageKey, carried });
   const reach = (s, key) => reachStage(at, s, key);
   return { segments, events, add, at, dwell, cloud, route, reach, total: () => end };
@@ -121,23 +121,23 @@ function arrange(b, passes, speeds, carried) {
   b.at(emerge.t0 + 0.2 * emerge.duration, IDEA_POINT[0], { w: 1100, glow: 0.8, ring: 1, pill: 'i' });
   b.add({ kind: 'mv', path: IDEA_LEAD_IN_SAMPLES, length: IDEA_LEAD_IN_SAMPLES.length, rampIn: 20, rampOut: 20 });
   const kickOff = b.dwell('ko', 760, true);
-  const a = b.cloud(0, 0, second, { hold: 600, fadeOut: 320 }, items(0));
+  const a = b.cloud(0, { from: 0, to: second }, { hold: 600, fadeOut: 320 }, items(0));
   const back1 = b.route(0, 'pd', carried[0]);
-  const c = b.cloud(1, first, 1, { fadeIn: 420 }, items(1));
+  const c = b.cloud(1, { from: first, to: 1 }, { fadeIn: 420 }, items(1));
   const opportunity = b.dwell('op', 640);
-  const d = b.cloud(2, 0, 1, {}, items(2));
+  const d = b.cloud(2, { from: 0, to: 1 }, {}, items(2));
   const solution = b.dwell('so', 760);
   const back2 = b.route(1, 'pf', carried[1]);
-  const c2 = b.cloud(3, second, 1, { fadeIn: 420, ...repeat }, items(3));
+  const c2 = b.cloud(3, { from: second, to: 1 }, { fadeIn: 420, ...repeat }, items(3));
   const opportunity2 = b.dwell('op', 520);
-  const d2 = b.cloud(4, 0, 1, repeat, items(4));
+  const d2 = b.cloud(4, { from: 0, to: 1 }, repeat, items(4));
   const solution2 = b.dwell('so', 640);
-  const e = b.cloud(5, 0, 1, {}, items(5));
+  const e = b.cloud(5, { from: 0, to: 1 }, {}, items(5));
   const retro = b.dwell('re', 700);
   const back3 = b.route(2, 'sd', carried[2]);
-  const d3 = b.cloud(6, first, 1, { fadeIn: 420, ...repeat }, items(6));
+  const d3 = b.cloud(6, { from: first, to: 1 }, { fadeIn: 420, ...repeat }, items(6));
   const solution3 = b.dwell('so', 520);
-  const e2 = b.cloud(7, 0, 1, repeat, items(7));
+  const e2 = b.cloud(7, { from: 0, to: 1 }, repeat, items(7));
   const retro2 = b.dwell('re', 560);
   const back4 = b.route(3, 'i', carried[3]);
   const finish = b.add({ kind: 'fin', duration: 1300 });
@@ -168,17 +168,35 @@ function markSteps(b, s) {
   return { starts, stills };
 }
 
-// `carried` is how many Items each way back carries (the domain's carriedItems), one for each Back or Iterate Move.
-export function buildTimeline(passes, speeds, carried) {
+function checkShape(passes, carried) {
   if (passes.length !== 8) throw new Error('the loop choreography needs exactly eight passes');
   if (carried.length !== ROUTES.length) throw new Error('the loop choreography needs one Carried count for each way back');
+}
+
+// The last Step that starts at or before time t (the first Step when t is before them all).
+function stepIndexAt(starts, t) {
+  let k = starts.length - 1;
+  while (k > 0 && starts[k] > t) k -= 1;
+  return k;
+}
+
+// The segment that holds time t (the last segment when t is past them all).
+function segmentIndexAt(segments, t) {
+  let i = 0;
+  while (i < segments.length - 1 && t >= segments[i].t1) i += 1;
+  return i;
+}
+
+// `carried` is how many Items each way back carries (the domain's carriedItems), one for each Back or Iterate Move.
+export function buildTimeline(passes, speeds, carried) {
+  checkShape(passes, carried);
   const builder = createBuilder(speeds);
   const named = arrange(builder, passes, speeds, carried);
   const { starts, stills } = markSteps(builder, named);
-  const stepAt = (t) => { let k = starts.length - 1; while (k > 0 && starts[k] > t) k -= 1; return k; };
-  const segmentAt = (t) => { let i = 0; while (i < builder.segments.length - 1 && t >= builder.segments[i].t1) i += 1; return i; };
   return {
     total: builder.total(), segments: builder.segments, events: builder.events,
-    stepCount: starts.length, stepStart: starts, stepStill: stills, stepAt, segmentAt,
+    stepCount: starts.length, stepStart: starts, stepStill: stills,
+    stepAt: (t) => stepIndexAt(starts, t),
+    segmentAt: (t) => segmentIndexAt(builder.segments, t),
   };
 }

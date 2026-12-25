@@ -14,21 +14,25 @@ function draw(part, name, lens, value) {
   part.setAttribute(name, lens.shape >= 1 ? part.getAttribute(`data-first-${name}`) : value());
 }
 
+// Each diamond has an over track and an under track, in that order: the i-th of the six.
+const trackAt = (i) => ({ diamond: i >> 1, lane: i % 2 ? 1 : -1 });
+
 export function reshape(figure, lens) {
   const all = (selector) => [...figure.stack.querySelectorAll(selector)];
   const middle = lens.K / 2;
   all('.lp-half').forEach((half, i) => {
     const diamond = i >> 1;
     const [from, to] = i % 2 ? [middle, lens.K] : [0, middle];
-    draw(half, 'd', lens, () => `M${line(edgePoints(lens, diamond, -1, from, to))} L${line(edgePoints(lens, diamond, 1, from, to).reverse())}Z`);
+    const span = { from, to };
+    draw(half, 'd', lens, () => `M${line(edgePoints(lens, { diamond, lane: -1 }, span))} L${line(edgePoints(lens, { diamond, lane: 1 }, span).reverse())}Z`);
   });
   ['.lp-trk', '.lp-shim'].forEach((name) => {
-    all(name).forEach((track, i) => draw(track, 'd', lens, () => `M${line(edgePoints(lens, i >> 1, i % 2 ? 1 : -1))}`));
+    all(name).forEach((track, i) => draw(track, 'd', lens, () => `M${line(edgePoints(lens, trackAt(i)))}`));
   });
   const at = chevronPlace(lens);
   const z = figure.look.chevron;
   all('.lp-chev').forEach((mark, i) => {
-    const [p, q] = edgePoints(lens, i >> 1, i % 2 ? 1 : -1, at - 1, at);
+    const [p, q] = edgePoints(lens, trackAt(i), { from: at - 1, to: at });
     const angle = (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
     draw(mark, 'points', lens, () => `${-4 * z},${-7 * z} ${4 * z},0 ${-4 * z},${7 * z}`);
     if (lens.shape >= 1) mark.removeAttribute('transform');
