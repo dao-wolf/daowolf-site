@@ -1,0 +1,14 @@
+/* Joins the page's theme hooks to the website's own colour variables, in a few lines.
+   When the website changes one of its colours, the page follows. The page's own files never name a
+   website variable. The page falls back to its default if the website does not set one. */
+
+.ipb2 {
+  --ipb-bg: var(--bg-primary);
+  --ipb-surface: var(--bg-secondary);
+  --ipb-line: var(--bg-tertiary);
+  --ipb-text: var(--text-primary);
+  --ipb-muted: var(--text-secondary);
+  --ipb-accent: var(--accent-primary);
+  --ipb-on-accent: var(--bg-primary);
+  --ipb-current: var(--accent-secondary);
+}

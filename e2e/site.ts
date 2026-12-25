@@ -66,6 +66,7 @@ export const KEY_PAGES = [
   { page: "blog", path: "/blog/" },
   { page: "blog category", path: "/blog/category/career/" },
   { page: "Initiative Playbook", path: "/initiative-playbook/" },
+  { page: "Initiative Playbook v2", path: "/initiative-playbook/v2/" },
   { page: "blog post", path: "/blog/triple-diamond-initiative-playbook/" },
   { page: "Job Tracker post", path: "/blog/agentic-career-os/" },
   { page: "privacy", path: "/privacy/" },

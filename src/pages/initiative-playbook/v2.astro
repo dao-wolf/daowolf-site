@@ -1,0 +1,33 @@
+---
+/**
+ * Initiative Playbook v2: a sample run, shown in the site's own layout.
+ * The page's markup, scripts, styles and data are delivered as one set of files: the markup stays unchanged in
+ * _v2-markup.html (placed with set:html), and the rest is served unchanged from public/initiative-playbook/v2/.
+ * Search engines are asked not to list the page, and the sitemap leaves it out (src/lib/sitemapFilter.mjs).
+ */
+import Layout from "../../layouts/Layout.astro";
+import Profile from "../../components/Profile.astro";
+import Navigation from "../../components/Navigation.astro";
+import markup from "./_v2-markup.html?raw";
+
+const seoTitle = "Initiative Playbook v2: how an idea moves with a person and AI agents";
+const seoDesc = "A sample run of the Initiative Playbook: follow an idea through five phases and see which person and which AI agents are working on it.";
+const imageAlt = "The Initiative Playbook page in a dark theme: a heading about how an idea moves, two tabs, and a sample initiative drawn as a diamond through five phases, from Idea to Measure.";
+const folder = "/initiative-playbook/v2/";
+---
+
+<Layout title={seoTitle} description={seoDesc} image={`${folder}share-image.png`} imageAlt={imageAlt}>
+    <Fragment slot="head">
+        <meta name="robots" content="noindex" />
+        <link rel="stylesheet" href={`${folder}tokens.css`} />
+        <link rel="stylesheet" href={`${folder}host-map.css`} />
+        <link rel="stylesheet" href={`${folder}page.css`} />
+    </Fragment>
+    <Fragment slot="sidebar">
+        <Profile />
+        <Navigation />
+    </Fragment>
+    <Fragment set:html={markup} />
+</Layout>
+
+<script is:inline type="module" src={`${folder}page.js`}></script>
