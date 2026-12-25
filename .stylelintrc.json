@@ -42,7 +42,8 @@
     ".astro/**/*",
     "src/normalize.css",
     "src/styles/global.css",
-    "src/style.css"
+    "src/style.css",
+    "public/**/*.css"
   ],
   "overrides": [
     {
