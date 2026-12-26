@@ -1,0 +1,702 @@
+/* Initiative Playbook v2: the components and the layout of the page (level 3 of the design system).
+   Every colour, font, size and time comes from a role in tokens.css, never from a fixed value or a
+   theme hook. Every rule starts with .ipb2, so the page changes nothing around it. */
+
+.ipb2 [hidden] { display: none !important; }
+
+.ipb2,
+.ipb2 *,
+.ipb2 *::before,
+.ipb2 *::after { box-sizing: border-box; }
+
+.ipb2 {
+  color: var(--c-ink);
+  font-family: var(--f-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.ipb2 p { margin: 0; }
+
+.ipb2 button {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ipb2 button:focus-visible,
+.ipb2 a:focus-visible {
+  outline: var(--bw-l) solid var(--c-current);
+  outline-offset: var(--sp-2);
+}
+
+.ipb2 .sr {
+  position: absolute;
+  width: var(--bw);
+  height: var(--bw);
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- page and frame ---- */
+
+.ipb2.page {
+  max-width: calc(var(--w-frame) + 2 * var(--pad-page));
+  margin-inline: auto;
+  padding: var(--sp-24) var(--pad-page) var(--sp-56);
+}
+
+/* The frame is what the layout is chosen by: its own width is the room the page has, whatever the window is
+   (a site may put a menu or margins beside it). A narrow frame gets the phone layout below. */
+.ipb2 .frame {
+  container-type: inline-size;
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-frame);
+  background: var(--c-ground);
+  overflow: hidden;
+}
+
+.ipb2 .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-14);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-10) var(--sp-14);
+  background: var(--c-panel);
+  border-bottom: var(--bw) solid var(--c-line);
+  font-family: var(--f-display);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.ipb2 .body {
+  padding: var(--sp-14);
+  display: grid;
+  gap: var(--sp-12);
+}
+
+.ipb2 .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6) var(--sp-10);
+  align-items: center;
+}
+
+.ipb2 h1,
+.ipb2 h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.ipb2 .stamp {
+  display: inline-block;
+  font-size: var(--fs-s);
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-pill);
+  padding: var(--sp-4) var(--sp-10);
+  background: var(--c-panel);
+}
+
+.ipb2 .small {
+  font-size: var(--fs-s);
+  color: var(--c-soft);
+}
+
+.ipb2 .message {
+  font-size: var(--fs-base);
+  color: var(--c-soft);
+}
+
+.ipb2 .toggle {
+  display: inline-flex;
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  font-family: var(--f-text);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  line-height: 1;
+  background: var(--c-ground);
+}
+
+.ipb2 .toggle button { padding: var(--sp-8) var(--sp-12); }
+.ipb2 .toggle button.on { background: var(--c-accent); color: var(--c-on-accent); }
+.ipb2 .toggle button:focus-visible { outline-offset: calc(var(--sp-4) * -1); }
+
+.ipb2 .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 0 var(--sp-18);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: none;
+}
+
+.ipb2 .action.alt {
+  background: transparent;
+  color: var(--c-ink);
+  border: var(--bw) solid var(--c-line);
+}
+.ipb2 .action.alt[aria-disabled="true"] { color: var(--c-soft); border-style: dashed; cursor: default; }
+
+/* the booking link under the page (one per width) */
+.ipb2 .links { display: flex; flex-wrap: wrap; gap: var(--sp-10); margin: var(--sp-12) 0 0; }
+.ipb2 .book-phone { display: none; }
+.ipb2 .book[aria-disabled="true"] { background: transparent; color: var(--c-soft); border: var(--bw) dashed var(--c-line); }
+
+/* ---- rows: one per initiative ---- */
+
+.ipb2 .rows { display: grid; gap: var(--sp-10); }
+
+.ipb2 .list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-10);
+}
+
+.ipb2 .ir-head,
+.ipb2 .ir {
+  display: grid;
+  grid-template-columns: minmax(var(--w-name-min), var(--w-name-max)) minmax(0, 1fr);
+  gap: var(--sp-6) var(--sp-14);
+}
+
+.ipb2 .ir-head {
+  padding: 0 var(--sp-12);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  color: var(--c-soft);
+}
+
+.ipb2 .ir-ph,
+.ipb2 .ir-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--bar-gap);
+}
+
+.ipb2 .ir-ph span { text-align: center; }
+
+.ipb2 .ir {
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  padding: var(--sp-10) var(--sp-12);
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-ground);
+  transition: background-color var(--t-fade) ease, border-color var(--t-fade) ease;
+}
+
+.ipb2 button.ir:hover { background: var(--c-accent-tint); border-color: var(--c-accent); }
+.ipb2 .ir.sel { border-color: var(--c-accent); }
+.ipb2 button.ir:hover .ir-go { color: var(--c-ink); }
+
+.ipb2 .ir-name {
+  display: grid;
+  gap: var(--sp-2);
+  font-family: var(--f-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.ipb2 .ir-bar {
+  position: relative;
+  margin-right: var(--sp-10);
+  padding-block: var(--sp-8);
+}
+
+.ipb2 .ph { display: flex; gap: var(--sp-4); }
+
+.ipb2 .st {
+  display: block;
+  flex: 1;
+  height: var(--h-segment);
+  border-radius: var(--r-s);
+  border: var(--bw-m) solid var(--c-line);
+  background: var(--c-panel);
+}
+
+.ipb2 .st.d { background: var(--c-done); border-color: var(--c-done); }
+
+.ipb2 .st.on {
+  border-color: var(--c-current);
+  outline: var(--bw-l) solid var(--c-current);
+  outline-offset: var(--sp-1);
+  background: repeating-linear-gradient(45deg, var(--c-current) 0 var(--stripe-a), var(--c-current-tint) var(--stripe-a) var(--stripe-b));
+}
+
+.ipb2 .st.nx { border: var(--bw-m) dashed var(--c-soft); background: var(--c-ground); }
+
+.ipb2 .ms {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--k) * ((100% - var(--bar-gap) * 4) / 5 + var(--bar-gap)) - var(--sp-4));
+  display: block;
+  width: var(--ms-size);
+  height: var(--ms-size);
+  margin: calc(var(--ms-size) / -2) 0 0 calc(var(--ms-size) / -2);
+  transform: rotate(45deg);
+  border: var(--bw-l) solid var(--c-ink);
+  background: var(--c-ground);
+}
+
+.ipb2 .ms.d { background: var(--c-ink); }
+.ipb2 .ms.nx { border-color: var(--c-current); background: var(--c-current-tint); }
+
+.ipb2 .ir-text {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-14);
+  align-items: center;
+  font-size: var(--fs-base);
+}
+
+.ipb2 .ir-wait {
+  display: inline-block;
+  width: fit-content;
+  border: var(--bw-m) dashed var(--c-current);
+  background: var(--c-current-tint);
+  border-radius: var(--r-pill);
+  padding: var(--sp-1) var(--sp-10);
+  font-size: var(--fs-s);
+}
+
+.ipb2 .ir-go {
+  margin-left: auto;
+  color: var(--c-accent);
+  font-weight: 600;
+  font-size: var(--fs-s);
+}
+
+.ipb2 .key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6) var(--sp-16);
+  font-size: var(--fs-s);
+  color: var(--c-soft);
+}
+
+.ipb2 .key li { display: inline-flex; align-items: center; gap: var(--sp-8); }
+.ipb2 .key .st.sw { flex: none; width: var(--w-swatch); }
+.ipb2 .key .ms.sw { position: static; flex: none; margin: 0 var(--sp-4); }
+
+/* ---- above the frame: the heading, the short text and the two tabs ---- */
+
+.ipb2 .intro { display: grid; gap: var(--sp-8); margin-bottom: var(--sp-16); }
+.ipb2 .intro h1 { font-size: var(--size-title); font-weight: 700; }
+.ipb2 .intro .lede { max-width: var(--w-intro); font-size: var(--fs-xl); color: var(--c-soft); }
+.ipb2 .tabs { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-24); margin-top: var(--sp-6); font-size: var(--fs-l); font-weight: 600; }
+
+.ipb2 .tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--c-ink);
+}
+
+.ipb2 .tab.on { box-shadow: inset 0 calc(var(--bw-l) * -1.5) var(--c-accent); }
+.ipb2 a.tab { color: var(--c-soft); text-decoration: underline; }
+.ipb2 a.tab:hover { color: var(--c-ink); }
+
+.ipb2 h3,
+.ipb2 h4 { margin: 0; font-family: var(--f-display); font-weight: 600; line-height: var(--lh-tight); }
+.ipb2 h3 { font-size: var(--fs-body); }
+.ipb2 h4 { font-size: var(--fs-base); }
+
+/* ---- the path: where you are, and the way back out ---- */
+
+.ipb2 .path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6) var(--sp-8); font-size: var(--fs-base); }
+
+.ipb2 .path-all {
+  min-height: var(--target);
+  padding: 0 var(--sp-4);
+  color: var(--c-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  border-radius: var(--r-s);
+}
+
+.ipb2 .path-sep { color: var(--c-soft); }
+.ipb2 .path-here { font-weight: 600; }
+
+/* ---- symbols: who is working. Shapes and words, with colour as a help and never the only sign ---- */
+
+.ipb2 .symbols { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); }
+.ipb2 .sym-w { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.ipb2 .sym { flex: none; width: var(--w-symbol); height: var(--w-symbol); }
+.ipb2 .sym-owner { fill: var(--c-current); }
+.ipb2 .sym-orchestrator { fill: var(--c-back); }
+.ipb2 .sym-orchestrator .ring { fill: none; stroke: var(--c-back); stroke-width: 2.4; }
+.ipb2 .sym-worker { fill: var(--c-done); }
+.ipb2 .sym-sub { width: var(--w-symbol-sub); height: var(--w-symbol-sub); fill: var(--c-done); }
+.ipb2 .node .sym-sub,
+.ipb2 .symbol-key .sym-sub { width: var(--w-symbol-sub-l); height: var(--w-symbol-sub-l); }
+
+.ipb2 .symbol-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6) var(--sp-16);
+  font-size: var(--fs-s);
+  color: var(--c-soft);
+}
+
+.ipb2 .symbol-key li { display: inline-flex; align-items: center; gap: var(--sp-6); }
+
+/* ---- the team on a row of all initiatives ---- */
+
+.ipb2 .ir-team {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-10);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+/* ---- one initiative ---- */
+
+.ipb2 .one { display: grid; gap: var(--sp-12); }
+
+.ipb2 .shape-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+  margin-block: var(--sp-12);
+  font-size: var(--fs-base);
+  color: var(--c-soft);
+}
+
+.ipb2 .shape-switch .toggle button { min-height: var(--target); padding-inline: var(--sp-16); }
+
+/* ---- the five phase tiles, and the team that opens under them ---- */
+
+.ipb2 .teams { display: grid; gap: var(--sp-10); margin: var(--sp-18) 0 var(--sp-6); }
+
+/* The team sits in the same grid as the tiles, straight after the tile that opened it. A wide page puts it in a row of its own
+   under all five; a phone has one column, so it opens right under the tile that was pressed. */
+.ipb2 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-10) var(--sp-8); }
+
+.ipb2 .tile {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-8) var(--sp-6);
+  min-height: var(--h-tile);
+  padding: var(--sp-10) var(--sp-12);
+  text-align: left;
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-panel);
+  color: var(--c-ink);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  transition: border-color var(--t-fade) ease;
+}
+
+.ipb2 .tile:hover { border-color: var(--c-accent); }
+.ipb2 .tile.now { border-color: var(--c-current); }
+.ipb2 .tile.ahead { background: none; border-style: dashed; }
+.ipb2 .tile.open { border-color: var(--c-accent); box-shadow: inset 0 0 0 var(--bw) var(--c-accent); }
+.ipb2 .tile-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4) var(--sp-6); }
+.ipb2 .tile-name { font-weight: 600; }
+.ipb2 .tile .symbols,
+.ipb2 .tile-words { grid-column: 1 / -1; }
+.ipb2 .tile .symbols { min-height: var(--w-symbol); }
+.ipb2 .tile-words { align-self: end; color: var(--c-soft); }
+
+.ipb2 .tile-now {
+  padding: var(--sp-1) var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--c-current);
+  color: var(--c-ground);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* the team picture: a panel with a border and no fill; the boxes in it have the fill, and lines join them */
+.ipb2 .team { grid-column: 1 / -1; grid-row: 2; display: grid; gap: var(--sp-12); padding: var(--sp-14); border: var(--bw) solid var(--c-line); border-radius: var(--r-card); }
+.ipb2 .team-title { font-size: var(--fs-body); }
+.ipb2 .team-empty { font-size: var(--fs-base); color: var(--c-soft); }
+.ipb2 .levels { display: flex; align-items: center; gap: var(--w-link); }
+.ipb2 .level { position: relative; flex: 1 1 0; display: grid; gap: var(--sp-10); }
+.ipb2 .level + .level::before { content: ''; position: absolute; left: calc(var(--w-link) * -1); top: 50%; width: var(--w-link); border-top: var(--bw-l) solid var(--c-line); }
+.ipb2 .level + .level:has(.node + .node) { padding-left: var(--sp-14); border-left: var(--bw-l) solid var(--c-line); }
+
+.ipb2 .node {
+  display: flex;
+  gap: var(--sp-10);
+  padding: var(--sp-10) var(--sp-12);
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-panel);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+}
+
+.ipb2 .node > .sym { width: var(--w-symbol-node); height: var(--w-symbol-node); }
+.ipb2 .node-text { display: grid; gap: var(--sp-2); min-width: 0; }
+.ipb2 .node-text > span { color: var(--c-soft); }
+.ipb2 .node-text b { font-weight: 600; }
+.ipb2 .subs-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); margin-top: var(--sp-4); }
+.ipb2 .subs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+
+/* ---- the task cards ---- */
+
+.ipb2 .tasks { margin-block: var(--sp-14); }
+.ipb2 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-14); align-items: start; }
+.ipb2 .col { display: grid; gap: var(--sp-8); }
+.ipb2 .col h4 { font-size: var(--fs-l); color: var(--c-soft); }
+.ipb2 .col[data-status="In progress"] h4 { color: var(--c-current); }
+.ipb2 .card-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-8); }
+
+.ipb2 .card {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-10) var(--sp-12);
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-panel);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+}
+
+.ipb2 .col[data-status="In progress"] .card { border-color: var(--c-current); }
+.ipb2 .card b { font-weight: 600; }
+.ipb2 .card-phase { color: var(--c-soft); }
+.ipb2 .card-who { margin-top: var(--sp-4); padding-top: var(--sp-6); border-top: var(--bw) solid var(--c-line); }
+.ipb2 .card-none { font-size: var(--fs-base); color: var(--c-soft); }
+
+/* ---- Loop view: one sample run, drawn as an animated figure ---- */
+
+.ipb2 .lp,
+.ipb2 .lp-main,
+.ipb2 .lp-wide { display: grid; gap: var(--sp-10); }
+.ipb2 .lp-card { display: none; }
+
+.ipb2 .lp-fig {
+  border: var(--bw) solid var(--c-line);
+  border-radius: var(--r-card);
+  background: linear-gradient(180deg, var(--c-ground), var(--c-panel));
+  overflow: hidden;
+}
+
+.ipb2 .lp-scroll { overflow-x: auto; }
+.ipb2 .lp-scroll:focus-visible { outline: var(--bw-l) solid var(--c-current); outline-offset: calc(var(--sp-2) * -1); }
+.ipb2 .lp-stack { position: relative; }
+.ipb2 .lp-ws { min-width: var(--w-fig-min); }
+.ipb2 .lp-ps { margin: var(--sp-2) 0; }
+.ipb2 .lp-w,
+.ipb2 .lp-p { display: block; width: 100%; height: auto; margin: 0; }
+.ipb2 .lp-top,
+.ipb2 .lp-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.ipb2 .lp-cv { display: block; }
+.ipb2 .lp-svg text { font-family: var(--f-display); }
+
+.ipb2 .lp-probe {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--k);
+}
+
+.ipb2 .lp-hd { font-size: var(--fs-xl); font-weight: 600; fill: var(--c-soft); }
+.ipb2 .lp-hd.on { fill: var(--c-ink); font-weight: 700; }
+.ipb2 .lp-rule { stroke: var(--c-line); stroke-width: 1.5; }
+.ipb2 .lp-tk { stroke: var(--c-soft); stroke-width: 1.5; }
+.ipb2 .lp-tk.d { stroke: var(--c-done); stroke-width: 2.5; }
+.ipb2 .lp-tk.on { stroke: var(--c-current); stroke-width: 4; }
+.ipb2 .lp-half { fill: var(--c-wash); }
+.ipb2 .lp-half.n { fill: var(--c-wash-strong); }
+.ipb2 .lp-trk { fill: none; stroke: var(--c-current-fill); stroke-linecap: round; }
+.ipb2 .lp-shim { fill: none; stroke: var(--c-ink); stroke-linecap: round; stroke-dasharray: 0.012 0.188; opacity: 0; }
+.ipb2 .lp-chev { fill: none; stroke: var(--c-ground); stroke-linecap: round; stroke-linejoin: round; }
+.ipb2 .lp-ia { stroke: var(--c-current); stroke-dasharray: 6 5; }
+.ipb2 .lp-pl { fill: var(--c-ground); stroke: var(--c-line); }
+.ipb2 .lp-pl.d { fill: var(--c-done-tint); stroke: var(--c-done); }
+.ipb2 .lp-pl.on { fill: var(--c-current-fill); stroke: var(--c-current); }
+.ipb2 .lp-sn { font-size: var(--fs-l); font-weight: 700; fill: var(--c-ink); }
+.ipb2 .lp-ld { stroke: var(--c-soft); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.ipb2 .lp-mn { font-size: var(--fs-base); font-weight: 600; fill: var(--c-ink); }
+.ipb2 .lp-lb { fill: var(--c-ground); stroke: var(--c-line); stroke-width: 1.5; }
+.ipb2 .lp-lt { font-size: var(--fs-l); font-weight: 700; fill: var(--c-ink); }
+.ipb2 .lp-ms { fill: var(--c-ground); stroke: var(--c-ink); pointer-events: all; }
+.ipb2 .lp-ms.d { fill: var(--c-ink); }
+.ipb2 .lp-ms.on { fill: var(--c-current); }
+
+.ipb2 .lp-w .lp-trk { stroke-width: 10; }
+.ipb2 .lp-p .lp-trk { stroke-width: 12; }
+.ipb2 .lp-w .lp-shim { stroke-width: 2.5; }
+.ipb2 .lp-w .lp-chev { stroke-width: 2.5; }
+.ipb2 .lp-p .lp-chev { stroke-width: 3.5; }
+.ipb2 .lp-w .lp-ia { stroke-width: 2.5; }
+.ipb2 .lp-p .lp-ia { stroke-width: 6; stroke-dasharray: 14 12; }
+.ipb2 .lp-w .lp-pl { stroke-width: 1.5; }
+.ipb2 .lp-p .lp-pl { stroke-width: 4; }
+.ipb2 .lp-w .lp-pl.on { stroke-width: 2.5; }
+.ipb2 .lp-p .lp-pl.on { stroke-width: 6; }
+.ipb2 .lp-w .lp-ms { stroke-width: 2.5; }
+.ipb2 .lp-p .lp-ms { stroke-width: 5; }
+
+.ipb2 .lp-seal { --lp-sc: var(--c-current); pointer-events: none; }
+.ipb2 .lp-seal[data-m="op"] { --lp-sc: var(--c-back); }
+.ipb2 .lp-seal[data-m="so"],
+.ipb2 .lp-seal[data-m="re"] { --lp-sc: var(--c-done); }
+.ipb2 .lp-seal circle { fill: none; stroke: var(--lp-sc); opacity: 0.55; }
+.ipb2 .lp-seal .lp-sk { opacity: 0.95; }
+.ipb2 .lp-bc { fill: var(--c-ink); stroke: var(--c-ground); }
+.ipb2 .lp-bt { fill: var(--c-ground); font-weight: 700; text-anchor: middle; }
+.ipb2 .lp-bi { transform-box: fill-box; transform-origin: center; }
+
+.ipb2 .lp-cap { margin: var(--sp-6) 0 0; font-size: var(--fs-body); max-width: var(--w-caption); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ipb2 .lp-pl,
+.ipb2 .lp-ms { transition: fill var(--t-state) ease, stroke var(--t-state) ease; }
+  .ipb2 .lp.pl .lp-w .lp-shim { opacity: 0.5; animation: lp-flow var(--t-flow) linear infinite; }
+  .ipb2 .lp-sa,
+.ipb2 .lp-sb,
+.ipb2 .lp-sc {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-duration: var(--t-seal-a);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: paused;
+  }
+  .ipb2 .lp-sa { animation-name: lp-ccw; }
+  .ipb2 .lp-sb { animation-name: lp-cw; animation-duration: var(--t-seal-b); }
+  .ipb2 .lp-sc { animation-name: lp-ccw; animation-duration: var(--t-seal-c); }
+  .ipb2 .lp.pl .lp-sa,
+.ipb2 .lp.pl .lp-sb,
+.ipb2 .lp.pl .lp-sc { animation-play-state: running; }
+  .ipb2 .lp-bi.pa { animation: lp-popa var(--t-pop) cubic-bezier(0.2, 1.5, 0.4, 1); }
+  .ipb2 .lp-bi.pb { animation: lp-popb var(--t-pop) cubic-bezier(0.2, 1.5, 0.4, 1); }
+  @keyframes lp-flow { to { stroke-dashoffset: -1; } }
+  @keyframes lp-cw { to { transform: rotate(360deg); } }
+  @keyframes lp-ccw { to { transform: rotate(-360deg); } }
+  @keyframes lp-popa { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes lp-popb { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+}
+
+/* ---- phones ---- */
+
+/* The page's own margin and the two tabs sit outside the frame, so they follow the window. */
+@media (max-width: 600px) {
+  .ipb2 .tabs { column-gap: var(--sp-18); }
+}
+
+/* 710px is the room the wide drawing needs: its least width (--w-fig-min, 680px), the frame's padding of
+   --sp-14 on each side, and the drawing's own border of 1px on each side. A frame narrower than that
+   cannot show the wide drawing whole, so it gets the phone layout, with every other part of the page. */
+@container (width < 710px) {
+  .ipb2 .book-wide { display: none; }
+  .ipb2 .book-phone { display: inline-flex; }
+  .ipb2 .body { padding: var(--sp-12); }
+
+  /* the row becomes a card, the way the phone page shows it */
+  .ipb2 .ir-head { display: none; }
+
+  .ipb2 .ir {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+    font-size: var(--fs-base);
+  }
+
+  .ipb2 .ir-name { font-family: var(--f-text); font-size: var(--fs-base); font-weight: 700; line-height: var(--lh-body); order: 1; }
+  .ipb2 .ir-name b { font-weight: inherit; }
+  .ipb2 .ir-now b,
+.ipb2 .ir-next b { font-weight: 400; }
+  .ipb2 .ir-text { display: contents; }
+  .ipb2 .ir-now { order: 2; }
+  .ipb2 .ir-bar { order: 3; display: flex; gap: var(--sp-4); margin: 0; padding: 0; }
+  .ipb2 .ir-next { order: 4; font-size: var(--fs-s); color: var(--c-soft); }
+  .ipb2 .ir-wait { order: 5; }
+  .ipb2 .ir-team { order: 0; grid-column: 1; }
+  .ipb2 .ir-go { order: 6; margin-left: 0; justify-self: start; }
+  .ipb2 .ph { display: contents; }
+  .ipb2 .ir .ms { display: none; }
+
+  /* the phone card draws no milestones, so nothing here talks about them */
+  .ipb2 .key li.key-ms { display: none; }
+
+  .ipb2 .st {
+    height: var(--h-step);
+    border: 0;
+    border-radius: var(--r-s);
+    background: var(--c-line);
+  }
+
+  .ipb2 .st.d { background: var(--c-done); }
+
+  .ipb2 .st.on {
+    background: repeating-linear-gradient(45deg, var(--c-current) 0 var(--stripe-sa), var(--c-current-tint) var(--stripe-sa) var(--stripe-sb));
+    outline: var(--bw-l) solid var(--c-current);
+    outline-offset: var(--sp-1);
+  }
+
+  .ipb2 .st.nx { background: var(--c-ground); border: var(--bw-m) dashed var(--c-soft); }
+
+  /* the Loop view on a phone: one card, a closer drawing, and the same controls */
+  .ipb2 .lp-wide { display: none; }
+  .ipb2 .lp-card { display: grid; gap: var(--sp-6); border: var(--bw) solid var(--c-line); border-radius: var(--r-card); padding: var(--sp-10) var(--sp-12); font-size: var(--fs-base); }
+  .ipb2 .tiles,
+  .ipb2 .cards { grid-template-columns: minmax(0, 1fr); }
+  .ipb2 .tile { grid-row: auto; grid-template-columns: var(--w-tile-name) auto minmax(0, 1fr); align-items: center; align-content: center; min-height: calc(var(--target) + var(--sp-4)); }
+  .ipb2 .tile-head { display: contents; }
+  .ipb2 .tile .symbols { grid-column: 2 / -1; }
+  .ipb2 .tile:has(.tile-now) .symbols { grid-column: 3; }
+  .ipb2 .team { grid-row: auto; }
+  .ipb2 .levels { display: grid; gap: var(--sp-18); }
+  .ipb2 .level + .level::before { left: calc(var(--sp-12) + var(--w-symbol-node) / 2); top: calc(var(--sp-18) * -1); width: 0; height: var(--sp-18); border-top: 0; border-left: var(--bw-l) solid var(--c-line); }
+  .ipb2 .level + .level:has(.node + .node) { padding-left: 0; border-left: 0; }
+  .ipb2 .lp-controls { flex-wrap: nowrap; gap: var(--sp-6); }
+  .ipb2 .lp-controls .action { flex: 1 1 auto; padding: 0 var(--sp-4); }
+}
+
+/* A frame under 340px (a window of 360px or less inside a site that has its own side margins) takes less padding, so that the three
+   buttons of the drawing stay on one line, whole words, at the text size the page has. */
+@container (width < 340px) {
+  .ipb2 .body { padding: var(--sp-8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipb2 .ir,
+  .ipb2 .tile,
+  .ipb2 .tab { transition: none; }
+}

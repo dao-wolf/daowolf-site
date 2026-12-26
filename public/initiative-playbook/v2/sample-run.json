@@ -1,0 +1,251 @@
+{
+  "schema": 1,
+  "phases": [
+    "Idea",
+    "Problem",
+    "Solution",
+    "Delivery",
+    "Measure"
+  ],
+  "stages": [
+    [
+      "Idea"
+    ],
+    [
+      "Problem discovery",
+      "Problem definition"
+    ],
+    [
+      "Solution discovery",
+      "Solution definition"
+    ],
+    [
+      "Deliver"
+    ],
+    [
+      "Measure"
+    ]
+  ],
+  "milestones": [
+    {
+      "name": "Discovery Kick Off",
+      "after": 0
+    },
+    {
+      "name": "Opportunity Playback",
+      "after": 1
+    },
+    {
+      "name": "Solution Playback",
+      "after": 2
+    },
+    {
+      "name": "Retrospective",
+      "after": 4
+    }
+  ],
+  "lanes": {
+    "owner": {
+      "label": "Owner (a person)",
+      "short": "owner"
+    },
+    "orchestrator": {
+      "label": "Orchestrator",
+      "short": "orchestrator"
+    },
+    "worker": {
+      "label": "Worker",
+      "short": "worker"
+    },
+    "subAgent": {
+      "label": "Sub-agents",
+      "short": "sub-agent"
+    }
+  },
+  "initiatives": [
+    {
+      "name": "Initiative A",
+      "stage": 3,
+      "step": 8,
+      "waiting": null,
+      "owner": [
+        0,
+        1
+      ],
+      "orchestrator": [
+        1,
+        2
+      ],
+      "workers": [
+        {
+          "name": "Worker 1",
+          "phases": [
+            2
+          ],
+          "subAgents": {
+            "2": 2
+          }
+        },
+        {
+          "name": "Worker 2",
+          "phases": [
+            2
+          ],
+          "subAgents": {
+            "2": 1
+          }
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Define the idea",
+          "phase": 0,
+          "status": "Done",
+          "who": "Owner"
+        },
+        {
+          "name": "Choose one problem",
+          "phase": 1,
+          "status": "Done",
+          "who": "Owner, with the orchestrator"
+        },
+        {
+          "name": "Sketch the options",
+          "phase": 2,
+          "status": "In progress",
+          "who": "Worker 1, with 2 sub-agents"
+        },
+        {
+          "name": "Test the riskiest assumption",
+          "phase": 2,
+          "status": "In progress",
+          "who": "Worker 2, with 1 sub-agent"
+        },
+        {
+          "name": "Compare the options",
+          "phase": 2,
+          "status": "To do",
+          "who": "Orchestrator"
+        },
+        {
+          "name": "Solution Playback",
+          "phase": 2,
+          "status": "To do",
+          "who": "Owner decides"
+        }
+      ]
+    },
+    {
+      "name": "Initiative B",
+      "stage": 1,
+      "step": 3,
+      "waiting": "owner decision",
+      "owner": [
+        0,
+        1
+      ],
+      "orchestrator": [
+        1
+      ],
+      "workers": [],
+      "tasks": [
+        {
+          "name": "Define the idea",
+          "phase": 0,
+          "status": "Done",
+          "who": "Owner"
+        },
+        {
+          "name": "Plan the interviews",
+          "phase": 1,
+          "status": "In progress",
+          "who": "Orchestrator"
+        },
+        {
+          "name": "Agree who to interview",
+          "phase": 1,
+          "status": "In progress",
+          "who": "Waiting on the owner"
+        },
+        {
+          "name": "Interview the users",
+          "phase": 1,
+          "status": "To do",
+          "who": "A worker, not started"
+        },
+        {
+          "name": "Opportunity Playback",
+          "phase": 1,
+          "status": "To do",
+          "who": "Owner decides"
+        }
+      ]
+    },
+    {
+      "name": "Initiative C",
+      "stage": 5,
+      "step": 16,
+      "waiting": null,
+      "owner": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "orchestrator": [
+        1,
+        2,
+        3
+      ],
+      "workers": [
+        {
+          "name": "Worker 1",
+          "phases": [
+            3
+          ],
+          "subAgents": {
+            "3": 3
+          }
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Define the idea",
+          "phase": 0,
+          "status": "Done",
+          "who": "Owner"
+        },
+        {
+          "name": "Compare the options",
+          "phase": 2,
+          "status": "Done",
+          "who": "Orchestrator"
+        },
+        {
+          "name": "Build the first slice",
+          "phase": 3,
+          "status": "In progress",
+          "who": "Worker 1, with 3 sub-agents"
+        },
+        {
+          "name": "Review the tests",
+          "phase": 3,
+          "status": "In progress",
+          "who": "Owner"
+        },
+        {
+          "name": "Release it",
+          "phase": 3,
+          "status": "To do",
+          "who": "Owner decides"
+        },
+        {
+          "name": "Plan how to measure the result",
+          "phase": 3,
+          "status": "To do",
+          "who": "Orchestrator"
+        }
+      ]
+    }
+  ]
+}

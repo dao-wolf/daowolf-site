@@ -1,0 +1,98 @@
+<div class="page ipb2">
+  <header class="intro" id="intro" hidden>
+    <h1 id="intro-heading"></h1>
+    <p class="lede" id="intro-text"></p>
+    <p class="tabs">
+      <span class="tab on" id="tab-agents" aria-current="page"></span>
+      <a class="tab" id="tab-manual"></a>
+    </p>
+  </header>
+  <section class="frame" aria-labelledby="page-heading">
+    <div class="bar">
+      <span class="bar-title">Initiative Playbook v2</span>
+    </div>
+    <div class="body">
+      <nav class="path" id="path" aria-label="Where you are" hidden>
+        <button type="button" class="path-all" id="path-all">All initiatives</button>
+        <span class="path-sep" aria-hidden="true">›</span>
+        <span class="path-here" id="path-here" aria-current="true"></span>
+      </nav>
+      <div class="row">
+        <h2 id="page-heading" tabindex="-1">All initiatives</h2>
+        <span class="stamp">Sample run, not real data</span>
+      </div>
+      <p class="sr" id="announce" role="status" aria-live="polite"></p>
+      <p class="message" id="message">Loading the sample run.</p>
+      <noscript><p class="message">This page needs JavaScript to show the sample run.</p></noscript>
+
+      <div class="rows" id="rows-view" hidden>
+        <div class="ir-head" aria-hidden="true">
+          <span></span>
+          <span class="ir-ph" id="phase-heads"></span>
+        </div>
+        <ul class="list" id="initiative-list"></ul>
+        <ul class="key" aria-label="Key">
+          <li><i class="st d sw"></i>Done</li>
+          <li><i class="st on sw"></i>Current (striped)</li>
+          <li><i class="st nx sw"></i>Next (dashed)</li>
+          <li class="key-ms"><i class="ms d sw"></i>Milestone: filled is passed, tinted is next, hollow is ahead</li>
+        </ul>
+      </div>
+
+      <div class="one" id="one-view" hidden>
+        <div class="shape-switch" id="shape-switch" role="group" aria-label="One run, two shapes">
+          <span class="shape-label">One run, two shapes:</span>
+          <span class="toggle">
+            <button type="button" class="on" aria-pressed="true" data-shape="diamond">Diamond</button>
+            <button type="button" aria-pressed="false" data-shape="loop">Loop</button>
+          </span>
+        </div>
+        <div class="lp" id="loop-view">
+          <p class="message" id="loop-message" hidden></p>
+          <div class="lp-main" id="loop-main">
+            <div class="lp-wide">
+              <div class="lp-fig"><div class="lp-scroll" id="lp-scroll"><div class="lp-stack lp-ws" id="loop-wide"></div></div></div>
+              <div class="lp-live" id="lp-live" role="status" aria-live="polite" aria-atomic="true">
+                <p class="sr" id="lp-said"></p>
+                <p class="lp-cap" id="lp-cap"></p>
+              </div>
+              <span class="small">Sample initiative, not real data.</span>
+            </div>
+            <div class="lp-card" id="lp-card">
+              <p class="sr" id="lp-plive" role="status" aria-live="polite" aria-atomic="true"></p>
+              <span id="lp-pphase" aria-hidden="true"></span>
+              <div class="lp-stack lp-ps" id="loop-phone"></div>
+              <span id="lp-pcap" aria-hidden="true"></span>
+              <span class="small" id="lp-psummary" aria-hidden="true"></span>
+            </div>
+            <div class="row lp-controls">
+              <button type="button" class="action alt" id="lp-prev">Previous step</button>
+              <button type="button" class="action alt" id="lp-play">Pause</button>
+              <button type="button" class="action alt" id="lp-next">Next step</button>
+            </div>
+            <span class="lp-probe" id="lp-probe" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <section class="teams" id="teams" aria-labelledby="teams-title">
+          <h3 id="teams-title">Who is working, phase by phase</h3>
+          <p class="small" id="teams-hint">Choose a phase to see its team.</p>
+          <div class="tiles" id="tiles" role="group" aria-label="Phases">
+            <div class="team" id="team" role="region" aria-label="Team" hidden></div>
+          </div>
+          <ul class="symbol-key" id="symbol-key" aria-label="Key to the symbols"></ul>
+        </section>
+
+        <section class="tasks" id="tasks" aria-labelledby="tasks-title">
+          <h3 class="sr" id="tasks-title">Tasks</h3>
+          <div class="cards" id="cards"></div>
+        </section>
+      </div>
+
+      <p class="links" id="links" hidden>
+        <a class="action book book-wide" id="book-wide" hidden></a>
+        <a class="action book book-phone" id="book-phone" hidden></a>
+      </p>
+    </div>
+  </section>
+</div>

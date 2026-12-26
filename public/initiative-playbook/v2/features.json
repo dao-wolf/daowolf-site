@@ -1,0 +1,25 @@
+{
+  "addressSwitch": false,
+  "parts": [
+    {
+      "name": "shape-switch",
+      "on": true,
+      "shows": "The switch between the Diamond and the Loop shape of the drawing, on an initiative's page."
+    },
+    {
+      "name": "team-tiles",
+      "on": true,
+      "shows": "The five phase tiles under the drawing, the team that opens under them, and the key to the symbols."
+    },
+    {
+      "name": "task-cards",
+      "on": true,
+      "shows": "The task cards in three columns: To do, In progress and Done."
+    },
+    {
+      "name": "row-team",
+      "on": true,
+      "shows": "The team symbols and the count of tasks and agents on each row of all initiatives."
+    }
+  ]
+}

@@ -6,3 +6,5 @@ public
 pnpm-lock.yaml
 # The post's source text (its final wording plus the 27 Nov 2026 pointer fix); keep it byte-identical to the post, so don't reformat it
 src/tests/fixtures/job-tracker-post.md
+# The v2 page's markup, delivered as one file and placed unchanged (src/pages/initiative-playbook/v2.astro)
+src/pages/initiative-playbook/_v2-markup.html

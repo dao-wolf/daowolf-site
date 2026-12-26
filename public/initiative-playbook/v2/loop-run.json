@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "phases": [
+    "Idea",
+    "Problem",
+    "Solution",
+    "Delivery",
+    "Measure"
+  ],
+  "stages": [
+    {
+      "key": "i",
+      "phase": 0,
+      "name": "Idea definition",
+      "label": [
+        "Idea",
+        "Definition"
+      ]
+    },
+    {
+      "key": "pd",
+      "phase": 1,
+      "name": "Problem discovery",
+      "label": [
+        "Problem",
+        "Discovery"
+      ]
+    },
+    {
+      "key": "pf",
+      "phase": 1,
+      "name": "Problem definition",
+      "label": [
+        "Problem",
+        "Definition"
+      ]
+    },
+    {
+      "key": "sd",
+      "phase": 2,
+      "name": "Solution discovery",
+      "label": [
+        "Solution",
+        "Discovery"
+      ]
+    },
+    {
+      "key": "sf",
+      "phase": 2,
+      "name": "Solution definition",
+      "label": [
+        "Solution",
+        "Definition"
+      ]
+    },
+    {
+      "key": "dl",
+      "phase": 3,
+      "name": "Deliver",
+      "label": [
+        "Deliver"
+      ]
+    },
+    {
+      "key": "me",
+      "phase": 4,
+      "name": "Measure",
+      "label": [
+        "Measure"
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "key": "ko",
+      "phase": 0,
+      "name": "Discovery Kick Off",
+      "label": [
+        "Discovery",
+        "Kick Off"
+      ],
+      "after": "i",
+      "before": "pd"
+    },
+    {
+      "key": "op",
+      "phase": 1,
+      "name": "Opportunity Playback",
+      "label": [
+        "Opportunity",
+        "Playback"
+      ],
+      "after": "pf",
+      "before": "sd"
+    },
+    {
+      "key": "so",
+      "phase": 2,
+      "name": "Solution Playback",
+      "label": [
+        "Solution",
+        "Playback"
+      ],
+      "after": "sf",
+      "before": "dl"
+    },
+    {
+      "key": "re",
+      "phase": 4,
+      "name": "Retrospective",
+      "label": [
+        "Retrospective"
+      ],
+      "after": "me",
+      "before": null
+    }
+  ],
+  "passes": [
+    {
+      "items": "problem",
+      "found": 6,
+      "selected": 1
+    },
+    {
+      "items": "problem",
+      "found": 8,
+      "selected": 1
+    },
+    {
+      "items": "solution option",
+      "found": 5,
+      "selected": 3
+    },
+    {
+      "items": "problem",
+      "found": 1,
+      "selected": 1
+    },
+    {
+      "items": "solution option",
+      "found": 4,
+      "selected": 1
+    },
+    {
+      "items": "delivery slice",
+      "found": 3,
+      "selected": 1
+    },
+    {
+      "items": "solution option",
+      "found": 3,
+      "selected": 1
+    },
+    {
+      "items": "delivery slice",
+      "found": 2,
+      "selected": 1
+    }
+  ],
+  "steps": [
+    {
+      "phase": 0,
+      "stage": "i",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "A sample idea is defined: why, who, risks, success. Loop 1 starts."
+    },
+    {
+      "phase": 0,
+      "stage": null,
+      "milestone": "ko",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Discovery Kick Off: people align on the idea, then discovery starts and many problems open up."
+    },
+    {
+      "phase": 1,
+      "stage": "pd",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Problem discovery widens: interviews, observation and desk research turn up many problems."
+    },
+    {
+      "phase": 1,
+      "stage": "pf",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Problem definition narrows the many problems towards one problem statement."
+    },
+    {
+      "phase": 1,
+      "stage": "pd",
+      "milestone": null,
+      "move": "Back",
+      "loop": 1,
+      "caption": "New evidence reopens the question, so the flow runs back to Problem discovery."
+    },
+    {
+      "phase": 1,
+      "stage": "pf",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Problem definition again, now with the new evidence."
+    },
+    {
+      "phase": 1,
+      "stage": null,
+      "milestone": "op",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Opportunity Playback: the problem is played back, and people align on the one problem to focus on."
+    },
+    {
+      "phase": 2,
+      "stage": "sd",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution discovery widens: fast sketches, spikes and prototypes explore several options."
+    },
+    {
+      "phase": 2,
+      "stage": "sf",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution definition narrows: compare about 3 options, test the riskiest assumptions."
+    },
+    {
+      "phase": 2,
+      "stage": null,
+      "milestone": "so",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution Playback: the playback shows the problem needs more work."
+    },
+    {
+      "phase": 1,
+      "stage": "pf",
+      "milestone": null,
+      "move": "Back",
+      "loop": 1,
+      "caption": "Not aligned, so the flow runs back along the tracks to Problem definition, then forward again."
+    },
+    {
+      "phase": 1,
+      "stage": null,
+      "milestone": "op",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Opportunity Playback again, now on the sharper problem."
+    },
+    {
+      "phase": 2,
+      "stage": "sd",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution discovery widens again, on the sharper problem."
+    },
+    {
+      "phase": 2,
+      "stage": "sf",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution definition narrows again to the option to build."
+    },
+    {
+      "phase": 2,
+      "stage": null,
+      "milestone": "so",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution Playback again: this time people align, so delivery starts."
+    },
+    {
+      "phase": 3,
+      "stage": "dl",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Deliver builds in thin slices, beneath tests people own."
+    },
+    {
+      "phase": 4,
+      "stage": "me",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Measure reads the signals: success measures and a learning review."
+    },
+    {
+      "phase": 4,
+      "stage": null,
+      "milestone": "re",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Retrospective: kept, changed, try."
+    },
+    {
+      "phase": 2,
+      "stage": "sd",
+      "milestone": null,
+      "move": "Iterate",
+      "loop": 1,
+      "caption": "After measuring, the flow runs back to Solution discovery to research other options."
+    },
+    {
+      "phase": 2,
+      "stage": "sf",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution definition narrows again, comparing the new options."
+    },
+    {
+      "phase": 2,
+      "stage": null,
+      "milestone": "so",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Solution Playback: people align on the improved option."
+    },
+    {
+      "phase": 3,
+      "stage": "dl",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Deliver ships the improvement in thin slices."
+    },
+    {
+      "phase": 4,
+      "stage": "me",
+      "milestone": null,
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Measure again: did the signals move?"
+    },
+    {
+      "phase": 4,
+      "stage": null,
+      "milestone": "re",
+      "move": "Forward",
+      "loop": 1,
+      "caption": "Retrospective again: kept, changed, try."
+    },
+    {
+      "phase": 0,
+      "stage": "i",
+      "milestone": null,
+      "move": "Iterate",
+      "loop": 2,
+      "caption": "The flow runs back along all the tracks into Idea. Loop 2 starts from what was learned."
+    }
+  ]
+}

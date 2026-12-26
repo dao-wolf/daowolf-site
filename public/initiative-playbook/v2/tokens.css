@@ -1,0 +1,124 @@
+/* The look of the page, in two levels. The components that use them are in page.css, which is the third level.
+
+   Level 1, theme hooks: the only values a host page may set. Each has a default here (the
+   website's own dark values), and a host sets the hook, on the wrapper or any element above it.
+   host-map.css does this for the website, in a few lines.
+
+   Level 2, roles: named by what they are used for, made only from the hooks, plus one scale
+   each for text size, spacing and corners. Components (page.css) use roles and nothing else.
+
+   Every value sits under .ipb2, so nothing here reaches the rest of the page it is placed in. */
+
+.ipb2 {
+  color-scheme: dark;
+
+  /* ---- level 1: theme hooks and their defaults ---- */
+  --ipb-default-bg: #0b1120;
+  --ipb-default-surface: #1e293b;
+  --ipb-default-line: #2d3b52;
+  --ipb-default-text: #e2e8f0;
+  --ipb-default-muted: #94a3b8;
+  --ipb-default-accent: #e04f39;
+  --ipb-default-on-accent: #0b1120;
+  --ipb-default-current: #c5a065;
+  --ipb-default-done: #86dba8;
+  --ipb-default-back: #b9d3f6;
+  --ipb-default-font-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ipb-default-font-display: Outfit, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* ---- level 2: colour roles, from the hooks ---- */
+  --c-ground: var(--ipb-bg, var(--ipb-default-bg));
+  --c-panel: var(--ipb-surface, var(--ipb-default-surface));
+  --c-line: var(--ipb-line, var(--ipb-default-line));
+  --c-ink: var(--ipb-text, var(--ipb-default-text));
+  --c-soft: var(--ipb-muted, var(--ipb-default-muted));
+  --c-accent: var(--ipb-accent, var(--ipb-default-accent));
+  --c-on-accent: var(--ipb-on-accent, var(--ipb-default-on-accent));
+  --c-current: var(--ipb-current, var(--ipb-default-current));
+  --c-done: var(--ipb-done, var(--ipb-default-done));
+  --c-back: var(--ipb-back, var(--ipb-default-back));
+
+  /* tints are the colour mixed into the ground, never a new colour */
+  --c-accent-tint: color-mix(in srgb, var(--c-accent) 12%, var(--c-ground));
+  --c-current-tint: color-mix(in srgb, var(--c-current) 16%, var(--c-ground));
+  --c-current-fill: color-mix(in srgb, var(--c-current) 28%, var(--c-ground));
+  --c-done-tint: color-mix(in srgb, var(--c-done) 22%, var(--c-ground));
+  --c-wash: color-mix(in srgb, var(--c-ink) 4%, transparent);
+  --c-wash-strong: color-mix(in srgb, var(--c-ink) 8%, transparent);
+
+  /* ---- level 2: fonts ---- */
+  --f-text: var(--ipb-font-text, var(--ipb-default-font-text));
+  --f-display: var(--ipb-font-display, var(--ipb-default-font-display));
+
+  /* ---- level 2: text sizes, one scale ---- */
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-base: 14px;
+  --fs-l: 15px;
+  --fs-body: 16px;
+  --fs-xl: 17px;
+  --lh-body: 1.55;
+  --lh-snug: 1.4;
+  --lh-tight: 1.2;
+  --size-title: clamp(26px, 5vw, 34px);
+
+  /* ---- level 2: spacing, one scale ---- */
+  --sp-1: 1px;
+  --sp-2: 2px;
+  --sp-4: 4px;
+  --sp-6: 6px;
+  --sp-8: 8px;
+  --sp-10: 10px;
+  --sp-12: 12px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-18: 18px;
+  --sp-24: 24px;
+  --sp-56: 56px;
+  --pad-page: max(5vw, var(--sp-16));
+
+  /* ---- level 2: corners, one scale ---- */
+  --r-s: 3px;
+  --r-card: 10px;
+  --r-frame: 12px;
+  --r-pill: 999px;
+
+  /* ---- level 2: lines, sizes, stripes and timing ---- */
+  --bw: 1px;
+  --bw-m: 1.5px;
+  --bw-l: 2px;
+  --w-frame: 776px;
+  --w-name-min: 92px;
+  --w-name-max: 150px;
+  --w-symbol: 18px;
+  --w-symbol-sub: 8px;
+  --w-symbol-sub-l: 12px;
+  --w-symbol-node: 26px;
+  --w-link: 28px;
+  --w-intro: 62ch;
+  --w-tile-name: 5.2em;
+  --w-swatch: 24px;
+  --w-fig-min: 680px;
+  --w-caption: 70ch;
+  --h-tile: 104px;
+  --h-segment: 14px;
+  --h-step: 8px;
+  --target: 44px;
+  --ms-size: 12px;
+  --bar-gap: 6px;
+  --stripe-a: 4px;
+  --stripe-b: 8px;
+  --stripe-sa: 3px;
+  --stripe-sb: 6px;
+  --t-fade: 0.35s;
+  --t-state: 0.45s;
+  --t-flow: 9s;
+  --t-seal-a: 96s;
+  --t-seal-b: 70s;
+  --t-seal-c: 150s;
+  --t-pop: 0.55s;
+}
+
+@media (max-width: 600px) {
+  .ipb2 { --pad-page: var(--sp-8); }
+}
