@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "astro/config"
 import react from "@astrojs/react"
 import mdx from "@astrojs/mdx"
@@ -6,6 +7,16 @@ import sitemap from "@astrojs/sitemap"
 import { satteri } from "@astrojs/markdown-satteri"
 import { cleanHeadingIdsPlugin } from "./src/lib/headingIds.mjs"
 import { isListed } from "./src/lib/sitemapFilter.mjs"
+import {
+  readFacts,
+  lastmodTable,
+  lastmodSerializer,
+} from "./src/lib/sitemapDates.mjs"
+
+// When each page last changed, read from the pages' own sources (src/lib/sitemapDates.mjs).
+const lastmod = lastmodTable(
+  readFacts(fileURLToPath(new URL(".", import.meta.url)))
+)
 
 // https://astro.build/config
 export default defineConfig({
@@ -21,7 +32,11 @@ export default defineConfig({
     // once. SystemDesignQuest.test.ts pins it.
     "/system-design-quest": "/projects/system-design-quest/",
   },
-  integrations: [react(), mdx(), sitemap({ filter: isListed })],
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({ filter: isListed, serialize: lastmodSerializer(lastmod) }),
+  ],
   vite: {
     // Pin the tsconfig, so module lookups never climb into a parent folder's config.
     // Without this, tests fail when the repo is checked out inside a folder that has
