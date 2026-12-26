@@ -1,2 +1,4 @@
 User-agent: *
 Disallow:
+
+Sitemap: https://daowolf.com/sitemap-index.xml
