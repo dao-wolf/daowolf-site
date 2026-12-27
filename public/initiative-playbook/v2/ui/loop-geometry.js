@@ -6,10 +6,13 @@ export const FIGURE_WIDTH = 1000;
 export const WIDE_HEIGHT = 430;
 export const PHONE_TOP = 88;
 export const PHONE_HEIGHT = 330;
+export const PHONE_SIDE = 56;
 
 export const CENTRE_Y = 235;
-const ARC_RISE = 104;
+const ARC_RISE = 146;
 const ARC_REACH = 50;
+// Both inner points of an arc are ARC_RISE high, so the middle of the arc, its highest place, is three quarters of that.
+export const LOOP_PEAK = ARC_RISE * 0.75;
 
 export const MILESTONE_ORDER = ['ko', 'op', 'so', 're'];
 export const MILESTONE_X = { ko: 175, op: 425, so: 675, re: 925 };
@@ -81,6 +84,9 @@ export function pointAlong(samples, p, out) {
 
 const round1 = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
 
+// Points as the text of a path, one decimal each, joined by lines (the first is the one the path moves to).
+export const polyline = (points) => points.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L');
+
 // SVG path data for a chain of cubic curves.
 export const pathData = (curves) => `M${round1(curves[0][0])}${curves.map((c) => ` C${round1(c[1])} ${round1(c[2])} ${round1(c[3])}`).join('')}`;
 
@@ -88,8 +94,8 @@ export const IDEA_LEAD_IN_SAMPLES = sampleCurves([IDEA_LEAD_IN]);
 
 /* ---------- the diamond lens table ---------- */
 
-// Half-height of a diamond against distance along its outer arc, resampled to equal steps. This is the loop (shape 1).
-// It is never changed: another shape is another table, made by createLens.
+// Half-height of a diamond against distance along its outer arc, resampled to equal steps. This is the loop, the one shape of the
+// drawing. It is never changed.
 const LOOP = makeLoop(240, 120);
 
 // The outer arc cut into n steps: the points, and the distance along the arc to each of them.
@@ -114,26 +120,24 @@ function makeLoop(n, K) {
     xs.push(points[j - 1][0] + (points[j][0] - points[j - 1][0]) * f - DIAMOND_X[0]);
     hs.push(CENTRE_Y - (points[j - 1][1] + (points[j][1] - points[j - 1][1]) * f));
   }
-  return Object.freeze({ K, xs: Object.freeze(xs), hs: Object.freeze(hs), length, shape: 1 });
+  return Object.freeze({ K, xs: Object.freeze(xs), hs: Object.freeze(hs), length });
 }
 
 export const LOOP_LENS = LOOP;
 export const DIAMOND_ARC_LENGTH = LOOP.length;
+// How long a diamond takes is worked out from this length, not from the arc: it is the arc as it was when the loop was 104 units
+// high, so that a taller loop does not change the time of any step. The lights go a little farther in the same time.
+export const DIAMOND_TIME_LENGTH = 311.1023305278623;
+// For the same reason the pills at 75 and at 175 units from the start of a diamond are reached, and the first passes stop, at the
+// shares of the arc where those places were when the loop was 104 units high: the time they take is the same.
+// The ways back too: each takes the time it took when the loop was 104 units high (the length of the path of each, with its pour),
+// so that a light on a longer way goes a little faster over it and every Step still takes the time it did.
+export const ROUTE_TIMED_LENGTHS = Object.freeze([135.333864, 398.534026, 540.846285, 996.985818]);
+export const TIMED_SHARES = Object.freeze({ first: 0.3358074829554449, second: 0.6641925170445541 });
+export const timedShareAtX = (x) => (x < HALF_SPAN ? TIMED_SHARES.first : TIMED_SHARES.second);
 
-// The shape of a diamond: 1 is the loop, 0 is straight edges up to a peak of DIAMOND_PEAK, a value between is a blend.
-// `corner` rounds the points of the diamond a little (0 keeps them sharp). Only the half-heights change, so every
-// shape has the same length along its edge, and a step is the same moment in all of them.
-export const DIAMOND_PEAK = 112;
-const HALF_SPAN = (DIAMOND_X[1] - DIAMOND_X[0]) / 2;
-
-export function createLens(shape = 1, corner = 0) {
-  if (shape >= 1) return LOOP;
-  const blend = Math.max(0, shape);
-  const sharp = Math.hypot(1, corner) - corner;
-  const flat = (x) => DIAMOND_PEAK * (1 - (Math.hypot(Math.abs(x - HALF_SPAN) / HALF_SPAN, corner) - corner) / sharp);
-  const hs = LOOP.hs.map((h, i) => { const straight = flat(LOOP.xs[i]); return straight + (h - straight) * blend; });
-  return Object.freeze({ K: LOOP.K, xs: LOOP.xs, hs: Object.freeze(hs), length: LOOP.length, shape: blend });
-}
+// Half the width of a diamond: the distance from its start to its middle.
+export const HALF_SPAN = (DIAMOND_X[1] - DIAMOND_X[0]) / 2;
 
 // The points of one edge of a diamond between two places in the table (`span` is { from, to }; the whole edge when left out).
 // A track is `{ diamond, lane }`: the diamond, and the lane in it (-1 over, 1 under, 0 the middle).
@@ -159,15 +163,11 @@ export function lensAt(lens, s, out) {
 }
 
 // A point of a track at fraction s of the diamond's outer arc.
-export function lanePoint(lens, track, s, out) {
-  lensAt(lens, s, out);
+export function lanePoint(track, s, out) {
+  lensAt(LOOP, s, out);
   out[0] += DIAMOND_X[track.diamond];
   out[1] = CENTRE_Y + track.lane * out[1];
 }
-
-// One track, written over and over, so that the points of a drawing need no new object each.
-const scratch = { diamond: 0, lane: 0 };
-function trackOf(diamond, lane) { scratch.diamond = diamond; scratch.lane = lane; return scratch; }
 
 /* ---------- smoothing and colour level ---------- */
 
@@ -184,89 +184,4 @@ export function levelAt(x) {
   if (x < so - BLEND) return 8;
   if (x < so + BLEND) return 8 + 8 * smooth((x - so + BLEND) / (2 * BLEND));
   return LEVEL_MAX;
-}
-
-/* ---------- backward routes ---------- */
-
-// A way back runs against the chevrons along the existing tracks of each diamond, then curves into a stage pill.
-// It leaves the track before the stage and arrives at `angle` degrees (level into Idea). Passing a Milestone it goes
-// straight through the crossing: over in one diamond, under in the next.
-const CURVE_REACH = 0.42;
-const POUR_SAMPLES = 40;
-
-const radians = (degrees) => (degrees * Math.PI) / 180;
-// Every second leg is on the other side of the middle line, so the path crosses at the Milestone instead of bouncing off it.
-const sideOf = (legIndex, u) => (legIndex % 2 ? -u : u);
-
-// The curve into the stage: from the end of the last leg, along the track, to the stage's own point.
-// A ride is `{ route, lane }`: a way back, and the lane (-1 to 1) a light travels it in.
-function curveInto(lens, ride, f, out) {
-  const { route } = ride;
-  const u = ride.lane;
-  const { last, targetX, angle } = route;
-  const lane = sideOf(route.legs.length - 1, u);
-  const here = [0, 0]; const before = [0, 0];
-  lanePoint(lens, trackOf(last.diamond, lane), last.b, here);
-  lanePoint(lens, trackOf(last.diamond, lane), last.b + 0.02, before);
-  const dx = here[0] - before[0]; const dy = here[1] - before[1]; const n = Math.hypot(dx, dy) || 1;
-  const reach = CURVE_REACH * Math.hypot(here[0] - targetX, here[1] - CENTRE_Y);
-  const side = Math.sign(Math.abs(here[1] - CENTRE_Y) > 1 ? here[1] - CENTRE_Y : dy);
-  const p = curvePoint([
-    here, [here[0] + (dx / n) * reach, here[1] + (dy / n) * reach],
-    [targetX + Math.cos(radians(angle)) * reach, CENTRE_Y + side * Math.abs(u) * Math.sin(radians(angle)) * reach],
-    [targetX, CENTRE_Y],
-  ], f);
-  out[0] = p[0]; out[1] = p[1];
-}
-
-function buildRoute(legs, targetX, angle) {
-  let c = 0;
-  const parts = legs.map((l) => {
-    const length = Math.abs(l.b - l.a) * LOOP.length;
-    const part = { ...l, length, from: c, to: c + length };
-    c += length;
-    return part;
-  });
-  const route = { legs: parts, length: c, last: parts[parts.length - 1], targetX, angle, pourLength: 0 };
-  const p = [0, 0]; const q = [0, 0];
-  const ride = { route, lane: 1 };
-  curveInto(LOOP, ride, 0, q);
-  for (let n = 1; n <= POUR_SAMPLES; n += 1) {
-    curveInto(LOOP, ride, n / POUR_SAMPLES, p);
-    route.pourLength += Math.hypot(p[0] - q[0], p[1] - q[1]);
-    q[0] = p[0]; q[1] = p[1];
-  }
-  return Object.freeze(route);
-}
-
-const FRACTION_AT_45 = fractionAtX(45);
-const FRACTION_AT_165 = fractionAtX(165);
-const FRACTION_AT_175 = fractionAtX(175);
-const FRACTION_AT_195 = fractionAtX(195);
-
-const INTO_STAGE = 45;
-const INTO_IDEA = 0;
-const IDEA_ARRIVAL = 100;
-
-export const ROUTES = [
-  buildRoute([{ diamond: 0, a: FRACTION_AT_175, b: FRACTION_AT_165 }], STAGE_X.pd, INTO_STAGE),
-  buildRoute([{ diamond: 1, a: 1, b: 0 }], STAGE_X.pf, INTO_STAGE),
-  buildRoute([{ diamond: 2, a: 1, b: 0 }, { diamond: 1, a: 1, b: FRACTION_AT_195 }], STAGE_X.sd, INTO_STAGE),
-  buildRoute([{ diamond: 2, a: 1, b: 0 }, { diamond: 1, a: 1, b: 0 }, { diamond: 0, a: 1, b: FRACTION_AT_45 }], IDEA_ARRIVAL, INTO_IDEA),
-];
-
-// The point d units along a ride: along the legs of the way back, then on the curve into the stage.
-export function routePoint(lens, ride, d, out) {
-  const { route } = ride;
-  if (d <= route.length) legPoint(lens, ride, d, out);
-  else curveInto(lens, ride, Math.min(1, (d - route.length) / route.pourLength), out);
-}
-
-function legPoint(lens, ride, d, out) {
-  const { legs } = ride.route;
-  let li = 0;
-  while (li < legs.length - 1 && d > legs[li].to) li += 1;
-  const l = legs[li];
-  const s = l.a + (l.b - l.a) * Math.min(1, Math.max(0, (d - l.from) / (l.length || 1)));
-  lanePoint(lens, trackOf(l.diamond, sideOf(li, ride.lane)), s, out);
 }

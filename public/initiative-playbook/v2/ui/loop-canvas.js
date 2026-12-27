@@ -38,8 +38,8 @@ export function sizeCanvas(figure) {
   if (!w || !h) { figure.pixels = 0; return false; }
   if (figure.canvas.width !== w || figure.canvas.height !== h) { figure.canvas.width = w; figure.canvas.height = h; }
   figure.pixels = w;
-  const k = w / FIGURE_WIDTH;
-  figure.context.setTransform(k, 0, 0, k, 0, -figure.top * k);
+  const k = w / (FIGURE_WIDTH + 2 * figure.side);
+  figure.context.setTransform(k, 0, 0, k, figure.side * k, -figure.top * k);
   return true;
 }
 
@@ -49,6 +49,7 @@ const isNotShown = (canvas) => !canvas.width || !canvas.getClientRects().length;
 // fades out while the drawing fades in. Nothing happens when there is no size to draw or the figure is not shown.
 export function settle(figure, milliseconds) {
   const { canvas } = figure;
+  unsettle(figure);
   if (!milliseconds || isNotShown(canvas)) return;
   const copy = canvas.cloneNode(false);
   copy.width = canvas.width;
@@ -57,8 +58,19 @@ export function settle(figure, milliseconds) {
   copy.getContext('2d').drawImage(canvas, 0, 0);
   canvas.after(copy);
   const timing = { duration: milliseconds, easing: 'ease-out' };
-  copy.animate([{ opacity: 1 }, { opacity: 0 }], timing).onfinish = () => copy.remove();
-  canvas.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+  const fadeOut = copy.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+  const fadeIn = canvas.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+  figure.fading = { copy, animations: [fadeOut, fadeIn] };
+  fadeOut.onfinish = () => { if (figure.fading?.copy === copy) unsettle(figure); };
+}
+
+// Takes the fade away at once, as a move or a play starts: one canvas, at full strength.
+export function unsettle(figure) {
+  const { fading } = figure;
+  if (!fading) return;
+  figure.fading = null;
+  fading.animations.forEach((animation) => animation.cancel());
+  fading.copy.remove();
 }
 
 // The soft light round an event, brightest as it happens. `v` is how strong the event is just now.
@@ -115,11 +127,25 @@ function noteGlow(pen, e, v) {
 
 const sparksOn = (pen, e) => e.sparks && pen.palette.strength.sparks;
 
+// How far, in drawing units at scale 1, a ring at its widest (with half its line) and the sparks at their farthest go from the
+// place of an event, and the room kept free between a burst and the edge of the drawing, in units.
+const REACH = { ring: 58, sparks: 65 };
+const EDGE_SLACK = 6;
+
+// Near an edge of the drawing the burst of an event is drawn smaller, just so far that it stays inside the drawing.
+function fitted(pen, e) {
+  const reach = Math.max(e.ring ? REACH.ring * e.ring : 0, sparksOn(pen, e) ? REACH.sparks : 0) * pen.scale;
+  const room = Math.min(e.x, FIGURE_WIDTH - e.x) + pen.figure.side - EDGE_SLACK;
+  if (reach <= room) return pen;
+  return Object.assign(Object.create(pen), { scale: (pen.scale * room) / reach });
+}
+
 // What an event throws out once it has happened: a ring, sparks, the outline of a pill.
 function drawBursts(pen, e, dt, level) {
-  if (e.ring && dt < RING_TIME) drawRing(pen, e, dt / RING_TIME, level);
-  if (sparksOn(pen, e) && dt < RING_TIME) drawSparks(pen, e, dt / RING_TIME, level);
-  if (e.pill && dt < PILL_TIME) drawPillFlash(pen, e, dt / PILL_TIME, level);
+  const near = fitted(pen, e);
+  if (e.ring && dt < RING_TIME) drawRing(near, e, dt / RING_TIME, level);
+  if (sparksOn(pen, e) && dt < RING_TIME) drawSparks(near, e, dt / RING_TIME, level);
+  if (e.pill && dt < PILL_TIME) drawPillFlash(near, e, dt / PILL_TIME, level);
 }
 
 function drawEvent(pen, e, dt) {
@@ -174,7 +200,7 @@ function drawToken(pen, token, look) {
 function drawEther(pen, look) {
   pen.figure.ether.forEach((m) => {
     const p = (m.start + look.clock * m.speed) % 1;
-    lanePoint(look.lens, m, p, point);
+    lanePoint(m, p, point);
     dot(pen, Math.round(levelAt(point[0])), spotAt(point[0], point[1], 4.4 * pen.scale), 0.34 * Math.sin(3.1416 * p));
   });
 }
@@ -196,11 +222,11 @@ function fadeOrClear(c, figure, look) {
   if (look.animating) {
     c.globalCompositeOperation = 'destination-out';
     c.globalAlpha = look.fade;
-    c.fillRect(0, figure.top, FIGURE_WIDTH, figure.height);
+    c.fillRect(-figure.side, figure.top, FIGURE_WIDTH + 2 * figure.side, figure.height);
   } else {
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
-    c.clearRect(0, figure.top, FIGURE_WIDTH, figure.height);
+    c.clearRect(-figure.side, figure.top, FIGURE_WIDTH + 2 * figure.side, figure.height);
   }
 }
 
@@ -235,7 +261,7 @@ export function createPainter(figure, drawing, content) {
   figure.pixels = 0;
   const pen = createPen(figure, drawing, events);
 
-  // frame: the scene at one time. look: { animating, clock, fade, reduced, palette, lens }, lens being the shape of the diamond.
+  // frame: the scene at one time. look: { animating, clock, fade, reduced, palette }.
   return function paint(frame, look) {
     if (!figure.pixels && !sizeCanvas(figure)) return;
     pen.palette = look.palette;

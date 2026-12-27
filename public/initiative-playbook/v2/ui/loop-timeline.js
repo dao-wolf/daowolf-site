@@ -3,8 +3,10 @@
 // The picture at any time is worked out from the timeline alone, so playing, stepping
 // and still frames always agree.
 import {
-  CENTRE_Y, DIAMOND_ARC_LENGTH, IDEA_LEAD_IN_SAMPLES, IDEA_POINT, MILESTONE_ORDER, MILESTONE_X, ROUTES, STAGE_X, diamondStartX, fractionAtX,
+  CENTRE_Y, DIAMOND_TIME_LENGTH, IDEA_LEAD_IN_SAMPLES, IDEA_POINT, MILESTONE_ORDER, MILESTONE_X, ROUTE_TIMED_LENGTHS, STAGE_X, TIMED_SHARES,
+  diamondStartX, timedShareAtX,
 } from './loop-geometry.js';
+import { ROUTES } from './loop-ways-back.js';
 
 // Speeds are drawing units a millisecond. Passes after the first go a little faster.
 // `ramp` multiplies how softly a move starts and stops (1 leaves it as it is).
@@ -82,7 +84,7 @@ function addCloud(add, speeds, { pass, from, to, extra, items }) {
     diamond: DIAMOND_OF[items],
     from,
     to,
-    length: (to - from) * DIAMOND_ARC_LENGTH,
+    length: (to - from) * DIAMOND_TIME_LENGTH,
     rampIn: 30 * speeds.ramp,
     rampOut: 30 * speeds.ramp,
     ...extra,
@@ -92,8 +94,11 @@ function addCloud(add, speeds, { pass, from, to, extra, items }) {
 // The lights going back along one route: a ring at each Milestone it passes, and the stage's pill flashing where it arrives.
 function addRoute(add, at, speeds, { index, stageKey, carried }) {
   const r = ROUTES[index];
-  const length = r.length + r.pourLength + ROUTE_GAP * (carried - 1) + ROUTE_TAIL;
-  const s = add({ kind: 'rf', route: index, carried, length, rampIn: 50 * speeds.ramp, rampOut: 30 * speeds.ramp, speed: speeds.back });
+  const extra = ROUTE_GAP * (carried - 1) + ROUTE_TAIL;
+  const length = r.length + r.pourLength + extra;
+  const ramps = 80 * speeds.ramp; // the time of a segment is its length and its two ramps over the speed
+  const keep = (length + ramps) / (ROUTE_TIMED_LENGTHS[index] + extra + ramps); // a longer way goes faster, over the same time
+  const s = add({ kind: 'rf', route: index, carried, length, rampIn: 50 * speeds.ramp, rampOut: 30 * speeds.ramp, speed: speeds.back * keep });
   r.legs.forEach((l) => {
     if (l.b !== 0) return;
     const milestone = MILESTONE_ORDER[l.diamond];
@@ -106,7 +111,7 @@ function addRoute(add, at, speeds, { index, stageKey, carried }) {
 
 // The time a cloud pass reaches a stage (the stage's pill flashes there).
 function reachStage(at, s, key) {
-  const t = s.t0 + timeToTravel(s, (fractionAtX(STAGE_X[key] - diamondStartX(s.diamond)) - s.from) * DIAMOND_ARC_LENGTH);
+  const t = s.t0 + timeToTravel(s, (timedShareAtX(STAGE_X[key] - diamondStartX(s.diamond)) - s.from) * DIAMOND_TIME_LENGTH);
   at(t, STAGE_X[key], { w: 800, pill: key });
   return t;
 }
@@ -114,7 +119,7 @@ function reachStage(at, s, key) {
 // The whole choreography: which segment follows which, and when each Step starts.
 function arrange(b, passes, speeds, carried) {
   const items = (i) => passes[i].items;
-  const first = fractionAtX(75); const second = fractionAtX(175);
+  const { first, second } = TIMED_SHARES;
   const repeat = { speed: speeds.flow * speeds.repeatFactor };
 
   const emerge = b.add({ kind: 'em', duration: 900 });
@@ -157,7 +162,7 @@ function markSteps(b, s) {
   const leaveA = s.a.t0 + s.a.moving;
   b.at(leaveA, STAGE_X.pf, { w: 800, pill: 'pf' });
   step(leaveA);
-  step(along(s.back1, 0.12), along(s.back1, 0.55)); step(b.reach(s.c, 'pf')); dwellStep(s.opportunity);
+  step(along(s.back1, 0.12), along(s.back1, 0.3)); step(b.reach(s.c, 'pf')); dwellStep(s.opportunity);
   step(b.reach(s.d, 'sd')); step(b.reach(s.d, 'sf')); dwellStep(s.solution);
   step(along(s.back2, 0.12), along(s.back2, 0.55)); dwellStep(s.opportunity2);
   step(b.reach(s.d2, 'sd')); step(b.reach(s.d2, 'sf')); dwellStep(s.solution2);

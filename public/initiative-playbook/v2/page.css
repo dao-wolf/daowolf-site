@@ -120,22 +120,6 @@
   color: var(--c-soft);
 }
 
-.ipb2 .toggle {
-  display: inline-flex;
-  border: var(--bw) solid var(--c-line);
-  border-radius: var(--r-pill);
-  overflow: hidden;
-  font-family: var(--f-text);
-  font-size: var(--fs-s);
-  font-weight: 600;
-  line-height: 1;
-  background: var(--c-ground);
-}
-
-.ipb2 .toggle button { padding: var(--sp-8) var(--sp-12); }
-.ipb2 .toggle button.on { background: var(--c-accent); color: var(--c-on-accent); }
-.ipb2 .toggle button:focus-visible { outline-offset: calc(var(--sp-4) * -1); }
-
 .ipb2 .action {
   display: inline-flex;
   align-items: center;
@@ -388,18 +372,6 @@
 
 .ipb2 .one { display: grid; gap: var(--sp-12); }
 
-.ipb2 .shape-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8) var(--sp-12);
-  margin-block: var(--sp-12);
-  font-size: var(--fs-base);
-  color: var(--c-soft);
-}
-
-.ipb2 .shape-switch .toggle button { min-height: var(--target); padding-inline: var(--sp-16); }
-
 /* ---- the five phase tiles, and the team that opens under them ---- */
 
 .ipb2 .teams { display: grid; gap: var(--sp-10); margin: var(--sp-18) 0 var(--sp-6); }
@@ -544,6 +516,9 @@
 .ipb2 .lp-half { fill: var(--c-wash); }
 .ipb2 .lp-half.n { fill: var(--c-wash-strong); }
 .ipb2 .lp-trk { fill: none; stroke: var(--c-current-fill); stroke-linecap: round; }
+.ipb2 .lp-in { fill: none; stroke: var(--c-ink); stroke-linecap: round; stroke-linejoin: round; stroke-opacity: var(--track-fade); }
+.ipb2 .lp-in[data-k="2"] { stroke-opacity: var(--track-fade-wide); }
+/* The small dashes along the outer loop run right to left, the way the arrows point and the lights go back. */
 .ipb2 .lp-shim { fill: none; stroke: var(--c-ink); stroke-linecap: round; stroke-dasharray: 0.012 0.188; opacity: 0; }
 .ipb2 .lp-chev { fill: none; stroke: var(--c-ground); stroke-linecap: round; stroke-linejoin: round; }
 .ipb2 .lp-ia { stroke: var(--c-current); stroke-dasharray: 6 5; }
@@ -561,6 +536,8 @@
 
 .ipb2 .lp-w .lp-trk { stroke-width: 10; }
 .ipb2 .lp-p .lp-trk { stroke-width: 12; }
+.ipb2 .lp-w .lp-in { stroke-width: var(--track-w-wide); stroke-dasharray: var(--track-dash-wide); }
+.ipb2 .lp-p .lp-in { stroke-width: var(--track-w-phone); stroke-dasharray: var(--track-dash-phone); }
 .ipb2 .lp-w .lp-shim { stroke-width: 2.5; }
 .ipb2 .lp-w .lp-chev { stroke-width: 2.5; }
 .ipb2 .lp-p .lp-chev { stroke-width: 3.5; }
@@ -607,7 +584,7 @@
 .ipb2 .lp.pl .lp-sc { animation-play-state: running; }
   .ipb2 .lp-bi.pa { animation: lp-popa var(--t-pop) cubic-bezier(0.2, 1.5, 0.4, 1); }
   .ipb2 .lp-bi.pb { animation: lp-popb var(--t-pop) cubic-bezier(0.2, 1.5, 0.4, 1); }
-  @keyframes lp-flow { to { stroke-dashoffset: -1; } }
+  @keyframes lp-flow { to { stroke-dashoffset: 1; } }
   @keyframes lp-cw { to { transform: rotate(360deg); } }
   @keyframes lp-ccw { to { transform: rotate(-360deg); } }
   @keyframes lp-popa { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }

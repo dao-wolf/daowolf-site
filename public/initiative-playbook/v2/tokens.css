@@ -110,6 +110,12 @@
   --stripe-b: 8px;
   --stripe-sa: 3px;
   --stripe-sb: 6px;
+  --track-w-wide: 1.8;
+  --track-w-phone: 3.6;
+  --track-dash-wide: 0.1 6;
+  --track-dash-phone: 0.1 12;
+  --track-fade: 0.34;
+  --track-fade-wide: 0.44;
   --t-fade: 0.35s;
   --t-state: 0.45s;
   --t-flow: 9s;

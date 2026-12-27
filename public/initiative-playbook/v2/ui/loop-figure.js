@@ -2,9 +2,10 @@
 // Built with element creation only. Each figure is three layers in one box: the SVG below, a canvas
 // for the particles, and an SVG on top for text and milestones.
 import {
-  CENTRE_Y, FIGURE_WIDTH, HEADINGS, MILESTONE_ORDER, MILESTONE_X, PHONE_HEIGHT, PHONE_TOP, STAGE_X, WIDE_HEIGHT,
-  arcCurve, diamondStartX, pathData, pillHeight, pillWidth, splitCurve,
+  CENTRE_Y, FIGURE_WIDTH, HEADINGS, LOOP_PEAK, MILESTONE_ORDER, MILESTONE_X, PHONE_HEIGHT, PHONE_SIDE, PHONE_TOP, STAGE_X, WIDE_HEIGHT,
+  arcCurve, diamondStartX, pathData, pillHeight, pillWidth, polyline, splitCurve,
 } from './loop-geometry.js';
+import { TRACK_SHARES, trackLines } from './loop-tracks.js';
 import { visitsAt } from '../domain/loop-run.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -13,7 +14,8 @@ export const FIGURE_DESCRIPTION = 'The Triple Diamond loop for one sample initia
   + 'Milestones Discovery Kick Off, Opportunity Playback, Solution Playback and Retrospective. '
   + 'After Discovery Kick Off many problems open up, then converge on one before Opportunity Playback. '
   + 'Solution options and delivery slices spread and converge in the same way. '
-  + 'Going back is shown by the flow running backwards along the same diamonds: back to Problem discovery, '
+  + 'Going back is shown by lights running backwards. Back inside a phase, from Problem definition to Problem discovery, '
+  + 'they run along the inner dotted diamond. Back to an earlier phase they go round the outer loop: '
   + 'from Solution Playback back to Problem definition, and after measuring from Retrospective back to Solution discovery '
   + 'and finally back into Idea, where Loop 2 starts.';
 
@@ -27,10 +29,11 @@ const text = (value) => document.createTextNode(value);
 
 // How each drawing scales the same layout. The phone drawing is cut to the diamonds and drawn larger.
 const LOOKS = {
-  wide: { chevron: 1, milestone: 1, seal: 1, top: 0, height: WIDE_HEIGHT },
-  phone: { chevron: 1.5, milestone: 2.2, seal: 1.5, top: PHONE_TOP, height: PHONE_HEIGHT },
+  wide: { chevron: 1, milestone: 1, seal: 1, side: 0, top: 0, height: WIDE_HEIGHT },
+  phone: { chevron: 1.5, milestone: 2.2, seal: 1.5, side: PHONE_SIDE, top: PHONE_TOP, height: PHONE_HEIGHT },
 };
-const CHEVRON_OFFSET = 78;
+// The arrows (chevrons) sit on the outline of the loop, at its highest and lowest, and point left: the way the lights go back.
+const CHEVRON_OFFSET = LOOP_PEAK;
 const ARC_SPLIT = 0.5;
 const RULE_Y = 44;
 const TICK_END_Y = 56;
@@ -70,6 +73,8 @@ function bodyLayer(look, run) {
     const under = splitCurve(arcCurve(i, true), ARC_SPLIT);
     parts.push(half(over[0], under[0], 'lp-half'), half(over[1], under[1], 'lp-half n'));
   });
+  // The diamond inside the loop: dotted tracks behind everything else but the filled halves. They are drawn once and never move.
+  trackLines().forEach((t) => parts.push(node('path', { class: 'lp-in', 'data-k': TRACK_SHARES.indexOf(t.share), d: `M${polyline(t.points)}` })));
   const arcs = [0, 1, 2].flatMap((i) => [arcCurve(i, false), arcCurve(i, true)]);
   arcs.forEach((c) => parts.push(node('path', { class: 'lp-trk', d: pathData([c]) })));
   arcs.forEach((c) => parts.push(node('path', { class: 'lp-shim', pathLength: 1, d: pathData([c]) })));
@@ -78,7 +83,7 @@ function bodyLayer(look, run) {
     [-CHEVRON_OFFSET, CHEVRON_OFFSET].forEach((dy) => {
       const z = look.chevron;
       const y = CENTRE_Y + dy;
-      parts.push(node('polyline', { class: 'lp-chev', points: `${x - 4 * z},${y - 7 * z} ${x + 4 * z},${y} ${x - 4 * z},${y + 7 * z}` }));
+      parts.push(node('polyline', { class: 'lp-chev', points: `${x + 4 * z},${y - 7 * z} ${x - 4 * z},${y} ${x + 4 * z},${y + 7 * z}` }));
     });
   });
   MILESTONE_ORDER.forEach((key) => parts.push(sealOf(key, look.seal)));
@@ -145,15 +150,11 @@ function badgeOf(stage, y) {
 // Build one figure inside its box. Returns what the page needs to paint a Step and to draw particles.
 export function createFigure(stack, drawingName, run) {
   const look = LOOKS[drawingName];
-  const view = `0 ${look.top} ${FIGURE_WIDTH} ${look.height}`;
+  const view = `${-look.side} ${look.top} ${FIGURE_WIDTH + 2 * look.side} ${look.height}`;
   const base = node('svg', { class: `lp-svg ${drawingName === 'wide' ? 'lp-w' : 'lp-p'}`, viewBox: view }, bodyLayer(look, run));
-  if (drawingName === 'wide') {
-    base.setAttribute('role', 'img');
-    base.setAttribute('aria-label', FIGURE_DESCRIPTION);
-  } else {
-    base.setAttribute('aria-hidden', 'true');
-    base.setAttribute('focusable', 'false');
-  }
+  // Only one of the two drawings is on the page at a time (the other is not displayed), so each carries the same one description.
+  base.setAttribute('role', 'img');
+  base.setAttribute('aria-label', FIGURE_DESCRIPTION);
   const canvas = document.createElement('canvas');
   canvas.className = 'lp-cv';
   canvas.setAttribute('aria-hidden', 'true');
@@ -170,7 +171,7 @@ export function createFigure(stack, drawingName, run) {
   });
   const parts = { run, all, badges, top };
   const paint = (index, reduced) => paintStep(parts, index, reduced);
-  return { stack, canvas, look, name: drawingName, seals, sealState: {}, top: look.top, height: look.height, paint };
+  return { stack, canvas, look, name: drawingName, seals, sealState: {}, fading: null, side: look.side, top: look.top, height: look.height, paint };
 }
 
 // The Step's state on the drawing: current and visited pills, milestones and headings, and the visit badges.
