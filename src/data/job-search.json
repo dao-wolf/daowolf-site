@@ -1,35 +1,200 @@
 {
   "schema_version": 3,
-  "updated_week": "2026-W47",
+  "updated_week": "2026-W53",
   "applications": [
     {
-      "id": "xj1ff5jl",
+      "id": "w2wes0lr",
+      "state": "closed",
+      "title": "Engineering Manager",
+      "industry": "education",
+      "level": "engineering-manager",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 12,
+      "days_to_outcome": 12,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "vsz78owx",
+      "state": "closed",
+      "title": "Director of Application Engineering",
+      "industry": "data-ai-and-developer-tools",
+      "level": "director",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 2,
+      "days_to_outcome": 2,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "vi4dfzvi",
       "state": "live",
+      "title": "Developer Experience Engineer",
+      "industry": "financial-services",
+      "level": "other",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "screening",
+      "outcome": "live",
+      "days_to_first_reply": 4,
+      "days_to_outcome": null,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "s986vhw6",
+      "state": "closed",
+      "title": "Engineering Manager",
+      "industry": "business-software",
+      "level": "engineering-manager",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 5,
+      "days_to_outcome": 5,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "rew5quxv",
+      "state": "live",
+      "title": "Principal Test Engineer",
+      "industry": "financial-services",
+      "level": "principal",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 19,
+      "story": null
+    },
+    {
+      "id": "pirsk2q2",
+      "state": "live",
+      "title": "Head of Engineering",
+      "industry": "financial-services",
+      "level": "head-of",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 19,
+      "story": null
+    },
+    {
+      "id": "kig3dpgy",
+      "state": "live",
+      "title": "Director of Engineering",
+      "industry": "data-ai-and-developer-tools",
+      "level": "director",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 27,
+      "story": null
+    },
+    {
+      "id": "c64n4jyv",
+      "state": "live",
+      "title": "Software Development Manager",
+      "industry": "consumer-retail-and-marketplaces",
+      "level": "engineering-manager",
+      "work_mode": "unknown",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 12,
+      "story": null
+    },
+    {
+      "id": "7z0bfken",
+      "state": "live",
+      "title": "Senior Applied AI Engineer",
+      "industry": "data-ai-and-developer-tools",
+      "level": "other",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 27,
+      "story": null
+    },
+    {
+      "id": "4l5lrti0",
+      "state": "closed",
+      "title": "Senior Engineering Manager",
+      "industry": "data-ai-and-developer-tools",
+      "level": "senior-engineering-manager",
+      "work_mode": "remote",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 15,
+      "days_to_outcome": 15,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "000dh5xh",
+      "state": "closed",
+      "title": "Software Engineering Manager",
+      "industry": "consumer-retail-and-marketplaces",
+      "level": "engineering-manager",
+      "work_mode": "hybrid",
+      "applied_month": "2026-12",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 4,
+      "days_to_outcome": 4,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "xj1ff5jl",
+      "state": "closed",
       "title": "Principal Backend Developer",
       "industry": "consumer-retail-and-marketplaces",
       "level": "principal",
       "work_mode": "remote",
       "applied_month": "2026-11",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 5,
+      "outcome": "rejected",
+      "days_to_first_reply": 11,
+      "days_to_outcome": 11,
+      "no_reply_days": null,
       "story": null
     },
     {
       "id": "x1g1x56o",
-      "state": "live",
+      "state": "closed",
       "title": "Senior AI Product Manager",
       "industry": "consumer-retail-and-marketplaces",
       "level": "senior-engineering-manager",
       "work_mode": "hybrid",
       "applied_month": "2026-11",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 5,
+      "outcome": "rejected",
+      "days_to_first_reply": 5,
+      "days_to_outcome": 5,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -49,17 +214,17 @@
     },
     {
       "id": "wnu54739",
-      "state": "live",
+      "state": "closed",
       "title": "AI and Automation Engineer",
       "industry": "consumer-retail-and-marketplaces",
       "level": "other",
       "work_mode": "hybrid",
       "applied_month": "2026-11",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 8,
+      "outcome": "rejected",
+      "days_to_first_reply": 23,
+      "days_to_outcome": 23,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -89,7 +254,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 11,
+      "no_reply_days": 53,
       "story": null
     },
     {
@@ -104,7 +269,52 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 14,
+      "no_reply_days": 56,
+      "story": null
+    },
+    {
+      "id": "qqkaggji",
+      "state": "live",
+      "title": "Tech Lead",
+      "industry": "consultancy-and-agencies",
+      "level": "lead",
+      "work_mode": "remote",
+      "applied_month": "2026-11",
+      "stage_reached": "applied",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": 39,
+      "story": null
+    },
+    {
+      "id": "pfiyxzeu",
+      "state": "closed",
+      "title": "Senior Quality Engineer",
+      "industry": "financial-services",
+      "level": "other",
+      "work_mode": "hybrid",
+      "applied_month": "2026-11",
+      "stage_reached": "final",
+      "outcome": "rejected",
+      "days_to_first_reply": 8,
+      "days_to_outcome": 30,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "md2l4i2h",
+      "state": "closed",
+      "title": "Staff QA Automation Engineer",
+      "industry": "energy-and-industry",
+      "level": "other",
+      "work_mode": "remote",
+      "applied_month": "2026-11",
+      "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 5,
+      "days_to_outcome": 5,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -119,7 +329,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 14,
+      "no_reply_days": 56,
       "story": null
     },
     {
@@ -134,22 +344,37 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 11,
+      "no_reply_days": 53,
       "story": null
     },
     {
       "id": "k551d722",
-      "state": "live",
+      "state": "closed",
       "title": "Forward Deployed Architect",
       "industry": "business-software",
       "level": "other",
       "work_mode": "onsite",
       "applied_month": "2026-11",
       "stage_reached": "applied",
+      "outcome": "rejected",
+      "days_to_first_reply": 30,
+      "days_to_outcome": 30,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
+      "id": "jd13pjs2",
+      "state": "live",
+      "title": "Engineering Manager",
+      "industry": "public-sector-health-and-non-profit",
+      "level": "engineering-manager",
+      "work_mode": "hybrid",
+      "applied_month": "2026-11",
+      "stage_reached": "applied",
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 3,
+      "no_reply_days": 33,
       "story": null
     },
     {
@@ -179,7 +404,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 11,
+      "no_reply_days": 53,
       "story": null
     },
     {
@@ -194,7 +419,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 10,
+      "no_reply_days": 52,
       "story": null
     },
     {
@@ -214,17 +439,17 @@
     },
     {
       "id": "8eiachf8",
-      "state": "live",
+      "state": "closed",
       "title": "Engineering Manager",
       "industry": "financial-services",
       "level": "engineering-manager",
       "work_mode": "remote",
       "applied_month": "2026-11",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 11,
+      "outcome": "rejected",
+      "days_to_first_reply": 11,
+      "days_to_outcome": 11,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -269,7 +494,22 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 11,
+      "no_reply_days": 53,
+      "story": null
+    },
+    {
+      "id": "6emisl32",
+      "state": "closed",
+      "title": "Engineering Manager",
+      "industry": "financial-services",
+      "level": "engineering-manager",
+      "work_mode": "hybrid",
+      "applied_month": "2026-11",
+      "stage_reached": "interview",
+      "outcome": "rejected",
+      "days_to_first_reply": 0,
+      "days_to_outcome": 17,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -289,17 +529,17 @@
     },
     {
       "id": "5knzjabr",
-      "state": "live",
+      "state": "closed",
       "title": "Head of AI Implementation & Enablement",
       "industry": "public-sector-health-and-non-profit",
       "level": "head-of",
       "work_mode": "hybrid",
       "applied_month": "2026-11",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 1,
+      "outcome": "rejected",
+      "days_to_first_reply": 30,
+      "days_to_outcome": 30,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -314,7 +554,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 14,
+      "no_reply_days": 56,
       "story": null
     },
     {
@@ -333,6 +573,21 @@
       "story": null
     },
     {
+      "id": "0pqxnga2",
+      "state": "live",
+      "title": "Head of Applied AI",
+      "industry": "consumer-retail-and-marketplaces",
+      "level": "head-of",
+      "work_mode": "hybrid",
+      "applied_month": "2026-11",
+      "stage_reached": "screening",
+      "outcome": "live",
+      "days_to_first_reply": null,
+      "days_to_outcome": null,
+      "no_reply_days": null,
+      "story": null
+    },
+    {
       "id": "zmgcg6ga",
       "state": "live",
       "title": "Engineering Manager",
@@ -344,7 +599,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 19,
+      "no_reply_days": 61,
       "story": null
     },
     {
@@ -374,7 +629,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 34,
+      "no_reply_days": 76,
       "story": null
     },
     {
@@ -419,7 +674,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 22,
+      "no_reply_days": 64,
       "story": null
     },
     {
@@ -454,17 +709,17 @@
     },
     {
       "id": "klh107gt",
-      "state": "live",
+      "state": "closed",
       "title": "Manager, Software Engineering",
       "industry": "financial-services",
       "level": "engineering-manager",
       "work_mode": "remote",
       "applied_month": "2026-10",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 22,
+      "outcome": "rejected",
+      "days_to_first_reply": 35,
+      "days_to_outcome": 35,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -514,17 +769,17 @@
     },
     {
       "id": "isgew38y",
-      "state": "live",
+      "state": "closed",
       "title": "Software Engineering Manager",
       "industry": "consumer-retail-and-marketplaces",
       "level": "engineering-manager",
       "work_mode": "hybrid",
       "applied_month": "2026-10",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 22,
+      "outcome": "closed",
+      "days_to_first_reply": 27,
+      "days_to_outcome": 27,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -539,22 +794,22 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 22,
+      "no_reply_days": 64,
       "story": null
     },
     {
       "id": "h4976bxf",
-      "state": "live",
+      "state": "closed",
       "title": "Engineering Manager",
       "industry": "consumer-retail-and-marketplaces",
       "level": "engineering-manager",
       "work_mode": "hybrid",
       "applied_month": "2026-10",
       "stage_reached": "applied",
-      "outcome": "live",
-      "days_to_first_reply": null,
-      "days_to_outcome": null,
-      "no_reply_days": 17,
+      "outcome": "rejected",
+      "days_to_first_reply": 47,
+      "days_to_outcome": 47,
+      "no_reply_days": null,
       "story": null
     },
     {
@@ -674,7 +929,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 17,
+      "no_reply_days": 59,
       "story": null
     },
     {
@@ -689,7 +944,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 23,
+      "no_reply_days": 65,
       "story": null
     },
     {
@@ -734,7 +989,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 26,
+      "no_reply_days": 68,
       "story": null
     },
     {
@@ -764,7 +1019,7 @@
       "outcome": "live",
       "days_to_first_reply": null,
       "days_to_outcome": null,
-      "no_reply_days": 54,
+      "no_reply_days": 96,
       "story": null
     },
     {
@@ -1204,18 +1459,53 @@
     }
   ],
   "stats": {
-    "applications": 80,
-    "human_replies": 42,
-    "reached_interview": 4,
-    "final_rounds": 1,
+    "applications": 97,
+    "human_replies": 61,
+    "reached_interview": 6,
+    "final_rounds": 2,
     "offers": 0,
     "live": 30,
-    "no_reply_30_days": 13,
-    "median_days_to_first_reply": 4,
-    "median_based_on": 39,
+    "no_reply_30_days": 31,
+    "median_days_to_first_reply": 5,
+    "median_based_on": 57,
     "fastest_rejection_hours": 6.5
   },
   "notes": [
+    {
+      "week": "2026-W52",
+      "title": "Week 52: a quiet one, with one invitation 🎄",
+      "body": "It's Christmas week! 🎄 I sent no applications and got no rejections, so this one is short.\n\nOne invitation did arrive: a screening call, for an application I'd sent the week before.\n\nThanks for reading along."
+    },
+    {
+      "week": "2026-W51",
+      "title": "Week 51: seven rejections, two feedback calls 📞",
+      "body": "Seven rejections this week, and two of them came with a call. 📞\n\nThis week I sent two applications. All seven rejections were for earlier ones. Five were standard emails at the application stage, and the slowest took 47 days. The other two came late in the process, one after an in-person interview and one after a final round, each with a feedback call of under 20 minutes. One said my weakest round was the numbers-led case study, while the code review went well. The other said I spent too much of one round presenting my own framework. I called that partly fair.\n\nUseful observations\n- In a live exercise, start with their material, not your method. Ask your questions first, then work through one example.\n- In a case study with numbers, say what each number means for the business, not only how you got it."
+    },
+    {
+      "week": "2026-W50",
+      "title": "Week 50: two rejections, four interview stages in five days 🎢",
+      "body": "Week 50: four interview stages in five days, and two rejections. 🎢\n\nThis week I sent two applications. The two rejections were for ones I'd sent the week before, both at the application stage. Across three processes I had four stages: a recruiter screen, a talent screen, an in-person interview and a hiring-manager round. My read after the in-person one: it went okay, and it could go either way.\n\nUseful observations\n- Before the day, ask whether the case study is about the business or the engineering. I prepared for the wrong one.\n- Practise code reviews at the real size. Mine were much smaller than the one I got."
+    },
+    {
+      "week": "2026-W49",
+      "title": "Week 49: eight sent, three rejections, one good call 🎄",
+      "body": "Advent calendar week: eight applications, eight doors opened. 🎄\n\nThis week I sent eight applications, my busiest week since early November, and got three rejections, all at the application stage. Two were for earlier applications, and one of those took 35 days to arrive. The third came two days after I applied. A call with a CTO led to an in-person interview the week after. One company said no to one role and invited me to talk about another, a day apart.\n\nUseful observations\n- If two roles at one company fit you, put yourself forward for both. A no belongs to one role, not the whole company.\n- Silence isn't always a no. This week's invitation came three weeks after I'd sent my CV."
+    },
+    {
+      "week": "2026-W48",
+      "title": "Week 48: one sent, two calls booked 📞",
+      "body": "Big-sales week, and my basket had one thing in it. 🛍️\n\nThis week I sent one application and got two standard rejections. One was the second of the two roles a friend referred me for in week 46, so both of those ended in a standard rejection. Two calls got booked, and before both I'd messaged a person at the company. One of those people pointed me to the job board too, and I'd applied there the week before.\n\nUseful observations\n- Tell people you're looking. One of these calls started with someone I know telling me who was hiring.\n- Message a person as well as filling in the form. Two calls isn't proof, but a message costs very little."
+    },
+    {
+      "week": "2026-W47",
+      "title": "Week 47: four sent, two rejections, one closed door 🚪",
+      "body": "Week 47, and a door closed. Literally. 🚪\n\nThis week I sent four applications by four different routes: a referral, a message to an engineer there first, a link a friend shared, and a cold application. Two rejections came back, both for earlier applications and both standard emails with no feedback. One of those had come with a referral too. A third company closed its role 27 days after I applied, with no screening. Not a yes, not a no, but at least an answer.\n\nUseful observations\n- Message someone you know there before you apply, and ask them the best way in. An engineer told me to use the job board so the recruiter was in the loop, and said they'd mention me.\n- Take the referral, but keep applying elsewhere. It isn't a free pass."
+    },
+    {
+      "week": "2026-W46",
+      "title": "Week 46: five sent, four rejections, one mystery 🕵️",
+      "body": "Week 46 in numbers. 📬\n\nThis week I sent five applications, two of them through a friend's referral, and four rejections came back, three of them for earlier applications. All were standard emails with no feedback. One of the four was for an application I'd sent this week through an AI talent-matching service, which two days later said it couldn't connect me with the team. Another thanked me for \"a first conversation\" that my records can't find. Mystery unsolved.\n\nUseful observations\n- Log every application the day you send it: the role, the date and which CV you used. Then you can check what a rejection email says against what really happened.\n- Applying through a matching service? Ask whether the company sees your application, or the service decides first."
+    },
     {
       "week": "2026-W45",
       "title": "Week 45: five rockets, six fizzles 🚀",
