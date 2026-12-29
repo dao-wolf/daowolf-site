@@ -216,7 +216,7 @@ export function score({ applications: apps, stats, updated_week }: JobSearch) {
       kind: "lost",
       emoji: "🛰️",
       cards: gaveUp,
-      text: `lost in space (no reply${threeMonths ? " in 3 months or more" : ""}, so I gave up)`,
+      text: `lost in space (they went quiet${threeMonths ? " for 3 months or more" : ""}, so I gave up)`,
     },
     {
       kind: "withdrawn",
@@ -361,7 +361,10 @@ export function pipeline({ applications: apps }: JobSearch) {
   )
   const live = apps.filter(c => c.state === "live").length
   const waiting = apps.filter(
-    c => c.state === "live" && c.stage_reached === "applied"
+    c =>
+      c.state === "live" &&
+      c.stage_reached === "applied" &&
+      c.days_to_first_reply === null
   ).length
   const meaning: Sentence = []
   if (live === 0) meaning.push("No application is in flight right now.")
@@ -701,7 +704,7 @@ export function wait({ applications: apps }: JobSearch) {
     undated === 0
       ? ""
       : silentGaveUp.length > gaveUp.length
-        ? `Only applications with exact dates are counted, so this shows ${gaveUp.length} of the ${silentGaveUp.length} ${silentGaveUp.length === 1 ? "application" : "applications"} I gave up on.`
+        ? `Only applications with exact dates are counted, so this shows ${gaveUp.length} of the ${silentGaveUp.length} ${silentGaveUp.length === 1 ? "application" : "applications"} I gave up on with no reply.`
         : "Only applications with exact dates are counted.",
   ]
     .filter(Boolean)

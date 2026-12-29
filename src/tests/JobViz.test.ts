@@ -160,18 +160,18 @@ describe("Given the score", () => {
     expect(key(d, "lost")).toMatchObject({
       emoji: "🛰️",
       n: 2,
-      text: "lost in space (no reply in 3 months or more, so I gave up)",
+      text: "lost in space (they went quiet for 3 months or more, so I gave up)",
     })
   })
 
   // Guard: "3 months or more" only if every card I gave up on is at 90 days or more
   it("Then it says 3 months or more only while every given-up card is at 90 days or more", () => {
     expect(key(gaveUpAfter(90, 200), "lost")!.text).toContain(
-      "no reply in 3 months or more, so I gave up"
+      "they went quiet for 3 months or more, so I gave up"
     )
     for (const days of [[89, 200], [30], [90, 89]])
       expect(key(gaveUpAfter(...days), "lost")!.text).toBe(
-        "lost in space (no reply, so I gave up)"
+        "lost in space (they went quiet, so I gave up)"
       )
   })
   it("Then a given-up card that did get a reply, or has no day count, is not called 3 months of silence", () => {
@@ -333,6 +333,20 @@ describe("Given the pipeline", () => {
   it("Then the conclusion says where the live ones wait and how far anything got, from the cards", () => {
     expect(text(pipeline(fixture()).meaning)).toBe(
       "Most are waiting to hear anything at all: 4 of the 5 in flight."
+    )
+  })
+  it("Then a live card at the first stage that has had a first reply is not counted as waiting to hear anything", () => {
+    const d = consistent(x => {
+      const card = x.applications.find(
+        c =>
+          c.state === "live" &&
+          c.stage_reached === "applied" &&
+          c.days_to_first_reply === null
+      )!
+      card.days_to_first_reply = 3
+    })
+    expect(text(pipeline(d).meaning)).toBe(
+      "Most are waiting to hear anything at all: 3 of the 5 in flight."
     )
   })
   it("Then it stops saying most wait at the first stage when they do not", () => {
@@ -959,11 +973,11 @@ describe("Given cards with no exact dates", () => {
 
   it("Then a given-up card with no day count is called 3 months of silence only if its month ended 90 days before the week", () => {
     expect(key(undatedGaveUp("2026-07"), "lost")!.text).toBe(
-      "lost in space (no reply in 3 months or more, so I gave up)"
+      "lost in space (they went quiet for 3 months or more, so I gave up)"
     )
     for (const recent of ["2026-08", "2026-09", "2026-10"])
       expect(key(undatedGaveUp(recent), "lost")!.text).toBe(
-        "lost in space (no reply, so I gave up)"
+        "lost in space (they went quiet, so I gave up)"
       )
   })
 
@@ -1020,10 +1034,10 @@ describe("Given cards with no exact dates", () => {
     )
     // The fixture has one card given up on with a day count: undated ones are added to the total
     expect(caption(3, 4, 3)).toBe(
-      "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 5 applications I gave up on."
+      "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 5 applications I gave up on with no reply."
     )
     expect(caption(0, 2, 1)).toBe(
-      "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 3 applications I gave up on."
+      "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 3 applications I gave up on with no reply."
     )
     expect(caption(1, 0, 0)).toBe(
       "One person's search, not a rule. Only applications with exact dates are counted."
@@ -1281,7 +1295,7 @@ describe("Given the wording changes of 7 November", () => {
       const d = early()
       dup(d, gaveUpCard(d), { days_to_outcome: null }, 4)
       expect(wait(d).caption).toBe(
-        "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 5 applications I gave up on."
+        "One person's search, not a rule. Only applications with exact dates are counted, so this shows 1 of the 5 applications I gave up on with no reply."
       )
     })
     it("says application in the singular when only one was given up on", () => {
@@ -1298,7 +1312,7 @@ describe("Given the wording changes of 7 November", () => {
         1
       )
       expect(wait(d).caption).toContain(
-        "so this shows 0 of the 1 application I gave up on."
+        "so this shows 0 of the 1 application I gave up on with no reply."
       )
     })
   })
