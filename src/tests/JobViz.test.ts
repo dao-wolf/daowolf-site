@@ -10,6 +10,8 @@ import {
   checkTotals,
   daysSinceMonthEnd,
   flow,
+  fullCount,
+  FULL_COUNT_OFFSETS,
   pipeline,
   replies,
   score,
@@ -114,23 +116,21 @@ describe("Given the score", () => {
       )
     })
 
-  it("Then the line counts the applications and says there is no offer yet only while none is", () => {
+  it("Then the line counts the applications and says nothing about offers, whether there is one or not", () => {
     expect(text(score(fixture()).line)).toBe(
-      "16 applications sent since July 2026, 1 offer."
+      "16 applications sent since July 2026."
     )
     const none = consistent(d =>
       d.applications.forEach(c => (c.stage_reached = "applied"))
     )
-    expect(text(score(none).line)).toBe(
-      "16 applications sent since July 2026, no offers yet."
-    )
+    expect(text(score(none).line)).toBe("16 applications sent since July 2026.")
   })
 
   it("Then the line gives the month of the earliest application, from the data", () => {
     const d = consistent(
       x => (x.applications[3].applied_month = "2026-05" as never)
     )
-    expect(text(score(d).line)).toContain("sent since May 2026, ")
+    expect(text(score(d).line)).toContain("sent since May 2026.")
   })
 
   it("Then the bar has a cell per application, in key order, and the key counts the same cells", () => {
@@ -385,7 +385,7 @@ describe("Given the flow", () => {
   it("Then it claims most stop at the application only when most ended applications did", () => {
     expect(text(flow(fixture()).answer)).toBe("7 of 16 got further.")
     expect(text(flow(fixture()).meaning)).toBe(
-      "Of the 7 that got in, 5 reached an interview, and 1 has reached an offer."
+      "Of the 7 that got in, 5 reached an interview."
     )
     const d = consistent(x =>
       x.applications.forEach(
@@ -399,10 +399,10 @@ describe("Given the flow", () => {
       /^Most stop at the application: only \d+ of 16 got further\.$/
     )
     expect(text(flow(d).meaning)).toBe(
-      "Getting in the door is the hard part so far. Of the 2 that got in, 2 reached an interview, and 1 has reached an offer."
+      "Getting in the door was the hard part. Of the 2 that got in, 2 reached an interview."
     )
   })
-  it("Then the meaning line names who got in, who reached an interview and that no offer has come", () => {
+  it("Then the meaning line names who got in and who reached an interview, and does not mention offers", () => {
     // 5 got past the first stage, 4 of them to an interview, no offer; most ended applications stopped at the first stage
     const d = consistent(x =>
       x.applications.forEach((c, i) => {
@@ -417,10 +417,10 @@ describe("Given the flow", () => {
       })
     )
     expect(text(flow(d).meaning)).toBe(
-      "Getting in the door is the hard part so far. Of the 5 that got in, 4 reached an interview, and none has reached an offer yet."
+      "Getting in the door was the hard part. Of the 5 that got in, 4 reached an interview."
     )
   })
-  it("Then the meaning line is worded for one offer, several offers and no interview", () => {
+  it("Then the meaning line is worded the same with offers on the board and with no interview", () => {
     const stages = (to: string[]) =>
       consistent(x =>
         x.applications.forEach(
@@ -431,14 +431,12 @@ describe("Given the flow", () => {
       )
     expect(
       text(flow(stages(["offer", "offer", "interview", "screening"])).meaning)
-    ).toContain(
-      "Of the 4 that got in, 3 reached an interview, and 2 have reached an offer."
-    )
+    ).toContain("Of the 4 that got in, 3 reached an interview.")
     expect(
       text(flow(stages(["screening", "screening", "screening"])).meaning)
     ).toContain("Of the 3 that got in, none has reached an interview yet.")
     expect(text(flow(stages(["offer"])).meaning)).toContain(
-      "Of the 1 that got in, 1 reached an interview, and 1 has reached an offer."
+      "Of the 1 that got in, 1 reached an interview."
     )
   })
   it("Then neither version of the meaning line talks about talking to people", () => {
@@ -1411,5 +1409,59 @@ describe("Given the picks of 7 November", () => {
     expect(text(flow(d).answer)).toMatch(
       /^Most stop at the application: only [1-9]/
     )
+  })
+})
+
+describe("Given the full count", () => {
+  const o = FULL_COUNT_OFFSETS
+  const noun = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`
+  const expected = (d: JobSearch) =>
+    `Counting everything in my records: ${d.stats.applications + o.applications} applications, ` +
+    `${d.stats.reached_interview + o.reached_interview} reached an interview or further, ` +
+    `${noun(d.stats.final_rounds + o.final_rounds, "final round", "final rounds")} and ` +
+    `${noun(d.stats.offers + o.offers, "offer", "offers")}.`
+
+  it("Then each figure is the data's own total plus its fixed offset", () => {
+    expect(text(fullCount(fixture()))).toBe(expected(fixture()))
+  })
+
+  it("Then the figures follow the data when the cards change", () => {
+    const d = consistent(x => {
+      x.applications = x.applications.slice(0, 4)
+      x.applications.forEach(c => (c.stage_reached = "applied"))
+    })
+    expect(text(fullCount(d))).toBe(expected(d))
+    expect(text(fullCount(d))).toContain(
+      `${4 + o.applications} applications, ${o.reached_interview} reached`
+    )
+  })
+
+  it("Then it says nothing while the board has no applications", () => {
+    const d = consistent(x => (x.applications = []))
+    expect(fullCount(d)).toEqual([])
+  })
+
+  it("Then the offsets are whole numbers that are never negative", () => {
+    for (const v of Object.values(o)) {
+      expect(Number.isInteger(v)).toBe(true)
+      expect(v).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it("Then the real data file shows no offer card and no offer in its stats, or a person must decide the offsets first", () => {
+    // The offsets include one offer that is kept off the board. If the board ever shows an offer, that one would be
+    // counted twice, and the board's final rounds would also count it. Change the offsets only after a person decides.
+    const real = parseJobSearch(
+      fs.readFileSync(
+        path.join(process.cwd(), "src/data/job-search.json"),
+        "utf-8"
+      )
+    )
+    expect(real.stats.offers).toBe(0)
+    expect(real.applications.filter(c => c.stage_reached === "offer")).toEqual(
+      []
+    )
+    expect(real.applications.filter(c => c.outcome === "accepted")).toEqual([])
   })
 })

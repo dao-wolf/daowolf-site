@@ -2,11 +2,12 @@
 // The score: a line, a bar with one cell per application (in key order), a key, four tiles and the definition of a
 // reply. Every number is worked out in jobViz.ts. The emojis are decoration (aria-hidden): the words carry the
 // meaning, and the key is the text version of the bar.
-import { score } from "../../data/jobViz"
+import { fullCount, score } from "../../data/jobViz"
 import type { JobSearch } from "../../data/jobSearch"
 
 const { data } = Astro.props as { data: JobSearch }
 const s = score(data)
+const full = fullCount(data)
 // A tile's title, split so its last word and its emoji can stay on one line on a phone
 const split = (label: string) => {
   const i = label.lastIndexOf(" ")
@@ -15,8 +16,9 @@ const split = (label: string) => {
 ---
 
 <section class="job-score" id="score">
-  <h2>The score so far</h2>
+  <h2>The score</h2>
   <p class="job-line">{s.line.map(p => typeof p === "string" ? p : <b class="job-key">{p.n}</b>)}</p>
+  {full.length > 0 && <p class="job-fullcount">{full.map(p => typeof p === "string" ? p : <b class="job-key">{p.n}</b>)}</p>}
   {s.cells.length > 0 && (
     <div class="job-bar" aria-hidden="true">
       {s.cells.map(kind => <i class={`job-cell job-cell-${kind}`}></i>)}
@@ -56,6 +58,12 @@ const split = (label: string) => {
     color: var(--text-primary);
     font-size: var(--job-size-answer);
     line-height: 1.4;
+    margin: 0 0 var(--job-space-3);
+  }
+  .job-fullcount {
+    color: var(--job-text-note);
+    font-size: var(--job-size-body);
+    line-height: 1.5;
     margin: 0 0 var(--job-space-3);
   }
   .job-key {

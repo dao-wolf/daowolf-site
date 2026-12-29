@@ -3,6 +3,8 @@ import * as fs from "fs"
 import * as path from "path"
 import * as cheerio from "cheerio"
 import { buildSite, FIXTURE } from "./support/buildSite"
+import { AUTHOR_NAME } from "../consts"
+import { FULL_COUNT_OFFSETS } from "../data/jobViz"
 
 const BUILD_MS = 240_000
 const read = (dir: string, file: string) =>
@@ -122,10 +124,14 @@ describe("Given data with no applications", () => {
       )
       expect(answers).toContain("No replies yet.")
       expect($(".job-score .job-line").text()).toBe("No applications yet.")
-      // With nothing at Offer the column keeps its reserved card, a link to book
-      expect($(".pl-offer .job-reserve a").attr("href")).toBe(
-        "https://calendly.com/desantis-oleg/exploratory-chat"
-      )
+      // With nothing at Offer the column stays empty: no reserved card, no booking link, no words in its place
+      expect($(".pl-offer .job-card").length).toBe(0)
+      expect($(".job-reserve").length).toBe(0)
+      expect($(".pl-offer a").length).toBe(0)
+      expect($("main").text()).not.toMatch(/Reserved for the right offer/)
+      expect($("main").text()).not.toMatch(/Got a role in mind/)
+      expect($("main").text()).not.toMatch(/Book an exploratory chat/i)
+      expect($('a[href*="calendly.com"]').length).toBe(0)
       expect($("main").text()).not.toMatch(/NaN|undefined|Infinity/)
     },
     BUILD_MS
@@ -194,13 +200,13 @@ describe("Given a build with the fixture data file", () => {
         .map((_, el) => $(el).text())
         .get()
     ).toEqual([
-      "The score so far",
+      "The score",
       "Where does each application stand?",
       "How far did applications get?",
       "Heard nothing. Is it over?",
       "Is a fast reply a bad sign?",
       "Weekly notes",
-      "Work with me",
+      "Next stop: January",
     ])
   })
 
@@ -214,7 +220,7 @@ describe("Given a build with the fixture data file", () => {
 
   it("Then the score has a line, a bar with a cell per application, a key and four tiles each with its own note", () => {
     expect($(".job-score .job-line").text()).toBe(
-      "16 applications sent since July 2026, 1 offer."
+      "16 applications sent since July 2026."
     )
     expect($(".job-bar .job-cell").length).toBe(16)
     expect($(".job-score-key li").length).toBe(4)
@@ -282,16 +288,52 @@ describe("Given a build with the fixture data file", () => {
       "Heard nothing?",
       "Is a fast reply a bad sign?",
       "Weekly notes",
-      "Book a chat",
+      "What's next",
     ])
   })
 
-  it("Then the intro says dashboard, not data", () => {
-    expect($(".job-intro").text()).toContain(
-      "I'm a product engineering leader, so of course my job search has a dashboard:"
+  it("Then the intro says dashboard, not data, and that no new applications are being added", () => {
+    const intro = $(".job-intro").text().replace(/\s+/g, " ")
+    expect(intro).toContain(
+      "I'm a product engineering leader, so of course my job search had a dashboard:"
     )
-    expect($(".job-intro").text()).toContain(
-      "and I share it as I go. You won't see company names"
+    expect(intro).toContain(
+      "and shared it as I went. I've stopped applying, so no new applications will be added. You won't see company names"
+    )
+  })
+
+  it("Then the page no longer has the open-to-work sentence or the closing booking block", () => {
+    const html = read(dir, "job-tracker/index.html")
+    expect(html).not.toMatch(/open to permanent, contract or consultancy work/i)
+    expect(html).not.toMatch(/Book a chat|Work with me/)
+    expect(html).not.toMatch(
+      /Reserved for the right offer|Got a role in mind|Book an exploratory chat/i
+    )
+  })
+
+  it("Then the closing section announces January and links to LinkedIn", () => {
+    const section = $("section#book.job-cta")
+    expect(section.find("h2").text()).toBe("Next stop: January")
+    expect(section.find("p").text().replace(/\s+/g, " ")).toBe(
+      "An exciting opportunity starts in January 2027: working with a great company, in an area I'm excited and passionate about. It came through my network, and I still had to pitch for it. More to follow soon."
+    )
+    const button = section.find("a.btn.btn-primary")
+    expect(button.length).toBe(1)
+    expect(button.text().trim()).toBe("Connect on LinkedIn")
+    expect(button.attr("href")).toBe("https://www.linkedin.com/in/daowolf/")
+  })
+
+  it("Then the page description says a new opportunity starts in January", () => {
+    expect($('meta[name="description"]').attr("content")).toBe(
+      `${AUTHOR_NAME}'s job search in public: the numbers, the lessons and where each application stands. A new opportunity starts in January 2027.`
+    )
+  })
+
+  it("Then the score section gives the full count: the board's totals plus the fixed offsets", () => {
+    const { stats } = fixtureData()
+    const o = FULL_COUNT_OFFSETS
+    expect($(".job-score .job-fullcount").text().replace(/\s+/g, " ")).toBe(
+      `Counting everything in my records: ${stats.applications + o.applications} applications, ${stats.reached_interview + o.reached_interview} reached an interview or further, ${stats.final_rounds + o.final_rounds} final rounds and ${stats.offers + o.offers} offers.`
     )
   })
 
@@ -361,7 +403,7 @@ describe("Given a build with the fixture data file", () => {
     expect($(".pl-interview").is("[data-pager]")).toBe(false)
   })
 
-  it("Then an Offer column that has a card needs no reserved one", () => {
+  it("Then an Offer column that has a card has no reserved card beside it", () => {
     expect($(".pl-offer .job-card").length).toBe(1)
     expect($(".job-reserve").length).toBe(0)
   })
@@ -525,10 +567,10 @@ describe("Given a build with the fixture data file", () => {
     ).toBeGreaterThan(40)
   })
 
-  it("Then the booking link is a button, nothing is embedded, and no script comes from elsewhere", () => {
+  it("Then the LinkedIn link is a button, nothing is embedded, and no script comes from elsewhere", () => {
     expect(
       $(
-        '.job-cta a.btn.btn-primary[href="https://calendly.com/desantis-oleg/exploratory-chat"]'
+        '.job-cta a.btn.btn-primary[href="https://www.linkedin.com/in/daowolf/"]'
       ).length
     ).toBe(1)
     expect($("iframe").length).toBe(0)

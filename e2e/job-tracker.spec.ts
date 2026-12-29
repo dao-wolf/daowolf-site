@@ -361,7 +361,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator(".pl-applied [data-more]")).toBeHidden()
     await page.locator("label[for=pl-offer]").click()
     await expect(page.locator(".job-panel.pl-offer")).toBeVisible()
-    // (The fixture has an offer, so the reserved Offer card is not drawn here; vitest covers it)
+    // (The fixture has an offer; vitest covers an empty Offer column)
     await expect(page.locator(".pl-offer .job-card:visible")).toHaveCount(1)
     // Flow and Bars switch with their radio buttons; on a phone Bars is the only view
     if (width > PHONE_MAX) {
@@ -446,13 +446,13 @@ test("the sections come in order, and each visual has a question, an answer and 
     .evaluateAll(els => els.map(el => el.textContent?.trim()))
   expect(headings).toEqual([
     "Job Tracker",
-    "The score so far",
+    "The score",
     "Where does each application stand?",
     "How far did applications get?",
     "Heard nothing. Is it over?",
     "Is a fast reply a bad sign?",
     "Weekly notes",
-    "Work with me",
+    "Next stop: January",
   ])
   const sections = page.locator("section.job-viz")
   await expect(sections).toHaveCount(4)
@@ -617,14 +617,15 @@ for (const width of WAIT_WIDTHS) {
   })
 }
 
-test("the booking link is a plain link to Calendly", async ({ page }) => {
+test("the closing section is a plain link to LinkedIn, with no booking link", async ({
+  page,
+}) => {
   await page.goto(PATH)
+  const closing = page.locator("#book")
   await expect(
-    page.getByRole("link", { name: "Book an exploratory chat" })
-  ).toHaveAttribute(
-    "href",
-    "https://calendly.com/desantis-oleg/exploratory-chat"
-  )
+    closing.getByRole("link", { name: "Connect on LinkedIn" })
+  ).toHaveAttribute("href", "https://www.linkedin.com/in/daowolf/")
+  await expect(closing.locator('a[href*="calendly.com"]')).toHaveCount(0)
 })
 
 test("every chart has a text version with its numbers", async ({ page }) => {
