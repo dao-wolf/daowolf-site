@@ -4,7 +4,6 @@
 import JobSection from "./JobSection.astro"
 import JobCard from "./JobCard.astro"
 import { pipeline } from "../../data/jobViz"
-import { BOOKING_URL } from "../../data/jobTrackerPage"
 import type { JobSearch } from "../../data/jobSearch"
 
 const { data } = Astro.props as { data: JobSearch }
@@ -26,9 +25,6 @@ const PAGE = 6
         <div class={`job-panel pl-${col.key}`} data-pager={col.cards.length > PAGE ? "" : undefined}>
           <ul class="job-grid" aria-label={col.key === "applied" ? "Applications that got no further than applying" : `${col.label} applications`}>
             {col.cards.map(card => <JobCard card={card} />)}
-            {col.key === "offer" && col.cards.length === 0 && (
-              <li class="job-reserve"><a href={BOOKING_URL}><strong>Reserved for the right offer</strong><span>Got a role in mind? Book an exploratory chat.</span></a></li>
-            )}
           </ul>
           {col.cards.length > PAGE && (
             <div class="job-more">
@@ -160,18 +156,6 @@ const PAGE = 6
     list-style: none;
     margin: 0;
     padding: 0;
-  }
-  .job-reserve a {
-    border: 2px dashed var(--accent-secondary);
-    border-radius: 12px;
-    color: var(--text-primary);
-    display: grid;
-    gap: 0.25rem;
-    padding: 1rem;
-  }
-  .job-reserve span {
-    color: var(--job-text-note);
-    font-size: var(--job-size-note);
   }
   .job-more {
     margin-top: 1rem;

@@ -18,7 +18,7 @@ import JobFlow from "../components/jobtracker/JobFlow.astro";
 import JobWait from "../components/jobtracker/JobWait.astro";
 import JobReplies from "../components/jobtracker/JobReplies.astro";
 import JobNotes from "../components/jobtracker/JobNotes.astro";
-import { BOOKING_URL, IMAGE_ALT, JOB_TRACKER_PAGE } from "../data/jobTrackerPage";
+import { IMAGE_ALT, JOB_TRACKER_PAGE } from "../data/jobTrackerPage";
 import { loadJobSearch, weekMonthLabel, type JobSearch } from "../data/jobSearch";
 import { checkTotals } from "../data/jobViz";
 
@@ -43,9 +43,10 @@ const { slug, title, description } = JOB_TRACKER_PAGE;
     <h1>{title}</h1>
     <p class="job-byline">{AUTHOR_NAME}, Product Engineering Leader</p>
     <p class="job-intro">
-      I'm a product engineering leader, so of course my job search has a dashboard: I track what I
-      apply for, what comes back and what I learn, and I share it as I go. You won't see company names, just the
-      industry and the job title, and the numbers come straight from my own tracker.
+      I'm a product engineering leader, so of course my job search had a dashboard: I tracked what I
+      applied for, what came back and what I learned, and shared it as I went. I've stopped applying, so no new
+      applications will be added. You won't see company names, just the industry and the job title, and the numbers
+      come straight from my own tracker.
     </p>
     <p class="job-footnote">Updated {weekMonthLabel(data.updated_week)}.</p>
     <nav class="job-jump" aria-label="On this page">
@@ -54,7 +55,7 @@ const { slug, title, description } = JOB_TRACKER_PAGE;
       <a href="#wait">Heard nothing?</a>
       <a href="#scatter">Is a fast reply a bad sign?</a>
       {data.notes.length > 0 && <a href="#notes">Weekly notes</a>}
-      <a class="job-jump-book" href="#book">Book a chat</a>
+      <a class="job-jump-book" href="#book">What's next</a>
     </nav>
 
     <JobNumbers data={data} />
@@ -72,9 +73,9 @@ const { slug, title, description } = JOB_TRACKER_PAGE;
     )}
 
     <section class="job-cta" id="book">
-      <h2>Work with me</h2>
-      <p>Got a problem or opportunity I could help with? I'm open to permanent, contract or consultancy work.</p>
-      <a class="btn btn-primary" href={BOOKING_URL}>Book an exploratory chat</a>
+      <h2>Next stop: January</h2>
+      <p>An exciting opportunity starts in January 2027: working with a great company, in an area I'm excited and passionate about. It came through my network, and I still had to pitch for it. More to follow soon.</p>
+      <a class="btn btn-primary" href="https://www.linkedin.com/in/daowolf/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn</a>
     </section>
   </article>
 </Layout>

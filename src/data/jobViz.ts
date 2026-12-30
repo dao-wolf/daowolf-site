@@ -99,6 +99,42 @@ export function checkTotals({ applications: apps, stats }: JobSearch) {
     )
 }
 
+/**
+ * Applications that are counted in the full total but are not shown as cards: how many there are, how many of them
+ * reached an interview or further, how many reached a final round, and how many are an offer. Set by hand, and every
+ * one of them is finished, so none can move. The offer is kept off the board: if the data ever shows an offer card, a
+ * person must decide these numbers first (a test fails until then), because that card would be counted twice.
+ */
+export const FULL_COUNT_OFFSETS = {
+  applications: 9,
+  reached_interview: 4,
+  final_rounds: 0,
+  offers: 1,
+} as const
+
+/**
+ * The full count, one sentence: the board's totals (the same four that checkTotals checks) plus the offsets above.
+ * Every figure is worked out here, never typed. It says nothing while the board has no applications.
+ */
+export function fullCount({ applications: apps }: JobSearch): Sentence {
+  if (apps.length === 0) return []
+  const o = FULL_COUNT_OFFSETS
+  const total = (board: number, offset: number) => ({ n: `${board + offset}` })
+  const finalRounds = reached(apps, "final") + o.final_rounds
+  const offers = reached(apps, "offer") + o.offers
+  return [
+    "Counting everything in my records: ",
+    total(apps.length, o.applications),
+    " applications, ",
+    total(reached(apps, "interview"), o.reached_interview),
+    " reached an interview or further, ",
+    { n: `${finalRounds}` },
+    ` final ${finalRounds === 1 ? "round" : "rounds"} and `,
+    { n: `${offers}` },
+    ` ${offers === 1 ? "offer" : "offers"}.`,
+  ]
+}
+
 export type Tile = {
   key: string
   label: string
@@ -139,7 +175,6 @@ export function score({ applications: apps, stats, updated_week }: JobSearch) {
   const gaveUp = apps.filter(c => c.outcome === "closed")
   const withdrawn = apps.filter(c => c.outcome === "withdrawn")
   const accepted = apps.filter(c => c.outcome === "accepted")
-  const offers = reached(apps, "offer")
   // The month of the earliest application, as the old tile said it
   const first = apps.map(c => c.applied_month).sort()[0]
   const line: Sentence =
@@ -147,10 +182,7 @@ export function score({ applications: apps, stats, updated_week }: JobSearch) {
       ? ["No applications yet."]
       : [
           { n: `${n}` },
-          ` ${n === 1 ? "application" : "applications"} sent since ${monthLabel(first)}, `,
-          offers === 0
-            ? "no offers yet."
-            : `${offers} ${offers === 1 ? "offer" : "offers"}.`,
+          ` ${n === 1 ? "application" : "applications"} sent since ${monthLabel(first)}.`,
         ]
 
   // "3 months or more" only when every card I gave up on really waited that long with no reply. A card with no day
@@ -184,7 +216,7 @@ export function score({ applications: apps, stats, updated_week }: JobSearch) {
       kind: "lost",
       emoji: "🛰️",
       cards: gaveUp,
-      text: `lost in space (no reply${threeMonths ? " in 3 months or more" : ""}, so I gave up)`,
+      text: `lost in space (they went quiet${threeMonths ? " for 3 months or more" : ""}, so I gave up)`,
     },
     {
       kind: "withdrawn",
@@ -329,7 +361,10 @@ export function pipeline({ applications: apps }: JobSearch) {
   )
   const live = apps.filter(c => c.state === "live").length
   const waiting = apps.filter(
-    c => c.state === "live" && c.stage_reached === "applied"
+    c =>
+      c.state === "live" &&
+      c.stage_reached === "applied" &&
+      c.days_to_first_reply === null
   ).length
   const meaning: Sentence = []
   if (live === 0) meaning.push("No application is in flight right now.")
@@ -444,22 +479,13 @@ export function flow({ applications: apps, stats }: JobSearch) {
     past === 0
       ? ["Nothing has got past the application stage yet."]
       : [
-          ...(hard ? ["Getting in the door is the hard part so far. "] : []),
+          ...(hard ? ["Getting in the door was the hard part. "] : []),
           "Of the ",
           { n: `${past}` },
           " that got in, ",
           ...(interview === 0
             ? ["none has reached an interview yet."]
-            : [
-                { n: `${interview}` },
-                " reached an interview, and ",
-                ...(offer === 0
-                  ? ["none has reached an offer yet."]
-                  : [
-                      { n: `${offer}` },
-                      ` ${offer === 1 ? "has" : "have"} reached an offer.`,
-                    ]),
-              ]),
+            : [{ n: `${interview}` }, " reached an interview."]),
         ]
   // `counted` is what the biggest drop is judged on: the applications not known to be live
   const mk = (
@@ -678,7 +704,7 @@ export function wait({ applications: apps }: JobSearch) {
     undated === 0
       ? ""
       : silentGaveUp.length > gaveUp.length
-        ? `Only applications with exact dates are counted, so this shows ${gaveUp.length} of the ${silentGaveUp.length} ${silentGaveUp.length === 1 ? "application" : "applications"} I gave up on.`
+        ? `Only applications with exact dates are counted, so this shows ${gaveUp.length} of the ${silentGaveUp.length} ${silentGaveUp.length === 1 ? "application" : "applications"} I gave up on with no reply.`
         : "Only applications with exact dates are counted.",
   ]
     .filter(Boolean)
