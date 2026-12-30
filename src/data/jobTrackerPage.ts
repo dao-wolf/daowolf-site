@@ -6,7 +6,7 @@ import { AUTHOR_NAME } from "../consts"
 export const JOB_TRACKER_PAGE = {
   slug: "job-tracker",
   title: "Job Tracker",
-  description: `${AUTHOR_NAME}'s job search in public: the numbers, what I'm learning and where each application stands. No company is ever named.`,
+  description: `${AUTHOR_NAME}'s job search in public: the numbers, the lessons and where each application stands. A new opportunity starts in January 2027.`,
 }
 
 export const BOOKING_URL = "https://calendly.com/desantis-oleg/exploratory-chat"
