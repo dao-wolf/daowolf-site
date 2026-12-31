@@ -2,7 +2,7 @@
 // Text goes onto the page with textContent or element creation, never by joining HTML strings.
 import { milestoneStates, nextMilestone, progressLine, symbolOrder, teamIn, where } from '../domain/initiatives.js';
 import { el } from './dom.js';
-import { symbolRow } from './symbols.js';
+import { symbolKey, symbolRow } from './symbols.js';
 
 // The small bar: one tick for each Stage (done, now, next), then the Milestones between them.
 function rowBar(model, initiative, states) {
@@ -41,26 +41,34 @@ function teamLine(model, initiative) {
   ]);
 }
 
-// `view` holds what every row shares: the model, the features and `open`.
+// `view` holds what every row shares: the model, whether the rows show their team, and `open`.
 function buildRow(view, initiative, index) {
-  const { model, features, open } = view;
+  const { model, team, open } = view;
   const here = where(model, initiative);
   const content = [
     el('span', { className: 'ir-name' }, [el('b', { text: initiative.name })]),
     rowBar(model, initiative, milestoneStates(model, here.phase)),
   ];
-  if (features.isOn('row-team')) content.push(teamLine(model, initiative));
+  if (team) content.push(teamLine(model, initiative));
   content.push(rowText(model, initiative, here));
   const button = el('button', { className: 'ir', attrs: { type: 'button', 'data-index': index } }, content);
   button.addEventListener('click', () => open(index));
   return el('li', {}, [button]);
 }
 
+// The key of the list names the team symbols too, but only while the rows show them.
+function drawSymbolKey(rowKey, team) {
+  rowKey.querySelectorAll('.key-sym').forEach((item) => item.remove());
+  if (!team) return;
+  symbolKey().forEach((item) => { item.classList.add('key-sym'); rowKey.append(item); });
+}
+
 // Draws the heads and the rows into the elements the page has. `open(index)` is called when a row is chosen.
-export function drawRows({ heads, list }, model, features, open) {
-  const view = { model, features, open };
+export function drawRows({ heads, list, rowKey }, model, features, open) {
+  const view = { model, team: features.isOn('row-team'), open };
   heads.replaceChildren(...model.phases.map((name) => el('span', { text: name })));
   list.replaceChildren(...model.initiatives.map((initiative, index) => buildRow(view, initiative, index)));
+  drawSymbolKey(rowKey, view.team);
 }
 
 // Puts the focus back on the row the visitor came from.

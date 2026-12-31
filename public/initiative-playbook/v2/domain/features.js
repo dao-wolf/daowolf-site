@@ -3,7 +3,7 @@
 // Its messages say what is wrong in general words and never repeat what was rejected.
 
 // Every part, in the order the file lists them. The sample label is not a part: it always shows.
-export const PARTS = ['shape-switch', 'team-tiles', 'task-cards', 'row-team'];
+export const PARTS = ['team-tiles', 'task-cards', 'row-team'];
 
 const MAX_LINE = 120;
 const need = (ok, what) => { if (!ok) throw new Error(`bad features: ${what}`); };

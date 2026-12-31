@@ -8,7 +8,6 @@ export const STRENGTH = Object.freeze({
   drift: 0, sparks: 0, // the drifting dots along the tracks and the sparks at a milestone (0 leaves them out): neither is an Item
   opening: 0.16, hold: 0.25, tail: 1.5, // how a group of particles opens out, how long the single light waits, how long a trail is
   settle: 420, // the soft fade into the still picture after a pause, in milliseconds
-  wobble: 0.55, turns: 0.6, corner: 0.045, // how far the particles sway and how often, and how round the diamond's points are
   flow: 0.105, back: 0.15, ramp: 2.2, glide: 1.7, // speeds, how softly a move starts and stops, and the time a step takes
 });
 

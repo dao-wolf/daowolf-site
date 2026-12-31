@@ -151,6 +151,7 @@ function createMoves({ timeline, clock, motion, screen, glide, s, publish, frame
     const index = stepFor(s.range, target);
     const from = s.move ? s.move.step : s.now.step;
     if (restsAt(s, timeline, index)) return; // already at rest on that step, as at an end of a range
+    if (s.move && s.move.step === index) return; // already on its way there: another press must not start the move again
     frames.stop();
     if (canAnimate() && Math.abs(index - from) <= 1) glideTo(index);
     else jumpTo({ s, timeline, publish }, index);

@@ -2,7 +2,7 @@
 // The page asks isOn(name); nothing else decides what shows. It saves nothing and calls no service.
 import { readFeatures } from '../domain/features.js';
 
-// "?off=shape-switch,team-tiles": names of parts to switch off, for looking at the page on this computer.
+// "?off=team-tiles,row-team": names of parts to switch off, for looking at the page on this computer.
 const switchedOffBy = (search) => new URLSearchParams(search).get('off')?.split(',').map((name) => name.trim()).filter(Boolean) ?? [];
 
 // `raw` is the parsed features file; `search` is the page address's query part.

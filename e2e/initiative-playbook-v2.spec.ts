@@ -24,3 +24,33 @@ test("the sample initiatives show, and opening one shows its drawing", async ({
     page.locator("#one-view svg, #one-view canvas").first()
   ).toBeAttached()
 })
+
+test("the booking link is there twice, as a plain link that leaves the site safely, and one shows", async ({
+  page,
+}) => {
+  const links = await (await page.request.get(`${PAGE}links.json`)).json()
+  const address = new URL(links.booking.url)
+  await page.goto(PAGE)
+  await settle(page)
+
+  for (const place of ["wide", "phone"]) {
+    const link = page.locator(`a#book-${place}`)
+    await expect(link).toHaveCount(1)
+    await expect(link).toHaveText(links.booking.words)
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer")
+    const href = new URL((await link.getAttribute("href")) ?? "")
+    expect(`${href.origin}${href.pathname}`).toBe(
+      `${address.origin}${address.pathname}`
+    )
+    expect(href.searchParams.get(links.booking.sourceParam)).toBe(
+      links.booking.sources[place]
+    )
+    // A plain link: it opens no frame or script, and has no click code of its own.
+    expect(await link.getAttribute("onclick")).toBeNull()
+  }
+  await expect(page.locator("iframe")).toHaveCount(0)
+
+  // One of the two shows at a time, whatever the width.
+  const shown = await page.locator("a.book:visible").count()
+  expect(shown).toBe(1)
+})

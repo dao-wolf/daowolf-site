@@ -1,8 +1,9 @@
 // UI: the scene at one time on the timeline: where the token, the cloud of a Pass and the stream of a
 // backward route are. A pure function of the timeline position, so play, stepping and still frames agree.
 import {
-  CENTRE_Y, DIAMOND_ARC_LENGTH, IDEA_POINT, LOOP_LENS, MILESTONE_X, ROUTES, diamondStartX, pointAlong, routePoint, smooth,
+  CENTRE_Y, DIAMOND_TIME_LENGTH, IDEA_POINT, MILESTONE_X, diamondStartX, pointAlong, smooth,
 } from './loop-geometry.js';
+import { ROUTES, routePoint } from './loop-ways-back.js';
 import { STRENGTH } from './loop-strength.js';
 import { ease } from '../app/easing.js';
 import { buildClouds, cloudPoint } from './loop-particles.js';
@@ -17,7 +18,8 @@ export const DRAWINGS = {
 const MIN_TOKEN = 0.01;
 const CLOUD_ALPHA = 0.92;
 const TRAIL_SPAN = 0.06;
-const STREAM_LANES = [-1, 1, -0.5, 0.5, -1, 1, -0.25, 0.25, -0.8, 0.8, -1, 1];
+// Every light on a way back rides the outline: over, then under, one after the other.
+const STREAM_LANES = [-1, 1];
 const ROUTE_LIGHT_GAP = 40;
 const ROUTE_TRAIL_POINTS = 5;
 const TOKEN_TRAIL_POINTS = 6;
@@ -75,13 +77,13 @@ function particleAt(group, j, along, base) {
   return p;
 }
 
-// `view` is { lens, strength }: the shape of the diamond and how the scene moves.
-function cloudAt(s, lt, clouds, view) {
-  const along = s.from + travelled(s, lt) / DIAMOND_ARC_LENGTH;
+// `strength` says how the scene moves. The lights of a cloud stay on the tracks inside the loop.
+function cloudAt(s, lt, clouds, strength) {
+  const along = s.from + travelled(s, lt) / DIAMOND_TIME_LENGTH;
   const spread = s.fadeIn ? 1 - Math.pow(1 - Math.min(1, lt / s.fadeIn), 3) : 1;
   const fade = cloudFade(s, lt);
-  const base = fade * CLOUD_ALPHA * cloudOpening(s, along, view.strength);
-  const group = { cloud: clouds[s.pass], startX: diamondStartX(s.diamond), spread, lens: view.lens, strength: view.strength };
+  const base = fade * CLOUD_ALPHA * cloudOpening(s, along, strength);
+  const group = { cloud: clouds[s.pass], startX: diamondStartX(s.diamond), spread };
   const particles = [];
   for (let j = 0; j < group.cloud.count; j += 1) {
     const p = particleAt(group, j, along, base);
@@ -95,7 +97,7 @@ function addRouteTail(stream, ride, d, p) {
   for (let m = 1; m <= ROUTE_TRAIL_POINTS; m += 1) {
     const back = d - m * 5 * stream.scale;
     if (back <= 0) break;
-    routePoint(stream.lens, ride, back, point);
+    routePoint(ride, back, point);
     p.trail.push([point[0], point[1]]);
   }
 }
@@ -103,7 +105,7 @@ function addRouteTail(stream, ride, d, p) {
 // Light k of a stream, `d` units along its ride (a way back and a lane in it).
 function lightAt(stream, ride, k, d) {
   const { route } = ride;
-  routePoint(stream.lens, ride, d, point);
+  routePoint(ride, d, point);
   const x = point[0]; const y = point[1];
   const poured = d > route.length ? (d - route.length) / route.pourLength : 0;
   const p = { index: k, x, y, alpha: CLOUD_ALPHA * smooth(d / ROUTE_LIGHT_GAP) * (1 - smooth((poured - 0.7) / 0.3)), trail: [] };
@@ -112,11 +114,11 @@ function lightAt(stream, ride, k, d) {
 }
 
 // One light for each Carried Item, as bright as an Item going forward, one after the other along the way back.
-function streamAt(s, lt, drawing, lens) {
+function streamAt(s, lt, drawing) {
   const route = ROUTES[s.route];
   const head = travelled(s, lt);
   const whole = route.length + route.pourLength;
-  const stream = { lens, scale: drawing.scale };
+  const stream = { scale: drawing.scale };
   const particles = [];
   for (let k = 0; k < s.carried; k += 1) {
     const d = head - k * ROUTE_LIGHT_GAP;
@@ -126,13 +128,13 @@ function streamAt(s, lt, drawing, lens) {
   return { route: s.route, head, particles };
 }
 
-// `strength` says how the scene moves and shines (see loop-strength.js); `at` is given the shape of the diamond.
+// `strength` says how the scene moves and shines (see loop-strength.js).
 export function createScene(timeline, passes, drawingName, strength = STRENGTH) {
   const drawing = DRAWINGS[drawingName];
   const clouds = buildClouds(passes, drawing.seed);
   return {
     drawing,
-    at(T, lens = LOOP_LENS) {
+    at(T) {
       const index = timeline.segmentAt(T);
       const s = timeline.segments[index];
       const lt = Math.max(0, T - s.t0);
@@ -142,8 +144,8 @@ export function createScene(timeline, passes, drawingName, strength = STRENGTH) 
         step: timeline.stepAt(T),
         segment: index,
         token: token && token.strength > MIN_TOKEN ? token : null,
-        cloud: s.kind === 'cl' ? cloudAt(s, lt, clouds, { lens, strength }) : null,
-        route: s.kind === 'rf' ? streamAt(s, lt, drawing, lens) : null,
+        cloud: s.kind === 'cl' ? cloudAt(s, lt, clouds, strength) : null,
+        route: s.kind === 'rf' ? streamAt(s, lt, drawing) : null,
       };
     },
   };

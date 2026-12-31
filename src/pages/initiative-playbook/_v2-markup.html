@@ -31,7 +31,7 @@
           <span class="ir-ph" id="phase-heads"></span>
         </div>
         <ul class="list" id="initiative-list"></ul>
-        <ul class="key" aria-label="Key">
+        <ul class="key" id="row-key" aria-label="Key">
           <li><i class="st d sw"></i>Done</li>
           <li><i class="st on sw"></i>Current (striped)</li>
           <li><i class="st nx sw"></i>Next (dashed)</li>
@@ -40,13 +40,6 @@
       </div>
 
       <div class="one" id="one-view" hidden>
-        <div class="shape-switch" id="shape-switch" role="group" aria-label="One run, two shapes">
-          <span class="shape-label">One run, two shapes:</span>
-          <span class="toggle">
-            <button type="button" class="on" aria-pressed="true" data-shape="diamond">Diamond</button>
-            <button type="button" aria-pressed="false" data-shape="loop">Loop</button>
-          </span>
-        </div>
         <div class="lp" id="loop-view">
           <p class="message" id="loop-message" hidden></p>
           <div class="lp-main" id="loop-main">

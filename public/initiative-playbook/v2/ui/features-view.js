@@ -7,7 +7,6 @@ const FEATURES_URL = new URL('../features.json', import.meta.url);
 
 // What each part is made of in the page: the elements that go when the part is off.
 export const PART_ELEMENTS = {
-  'shape-switch': ['#shape-switch'],
   'team-tiles': ['#teams'],
   'task-cards': ['#tasks'],
 };

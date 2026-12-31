@@ -63,10 +63,11 @@ export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'
 
 export const tasksWith = (initiative, status) => initiative.tasks.filter((t) => t.status === status);
 
-// The line on an initiative's row: tasks in progress, and the agents in the phase it is in.
+// The line on an initiative's row: tasks in progress, the owner when there is one in the phase it is in, and its agents.
 export function progressLine(model, initiative) {
   const team = teamIn(initiative, where(model, initiative).phase);
-  return `In progress: ${plural(tasksWith(initiative, 'In progress').length, 'task')}, ${plural(agentCount(team), 'agent')}`;
+  const parts = [plural(tasksWith(initiative, 'In progress').length, 'task'), ...(team.owner ? ['owner'] : []), plural(agentCount(team), 'agent')];
+  return `In progress: ${parts.join(', ')}`;
 }
 
 // The words on a phase's tile. `here` is the phase the initiative is in: later phases have not started.

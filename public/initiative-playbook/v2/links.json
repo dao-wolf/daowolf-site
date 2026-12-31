@@ -1,3 +1,9 @@
 {
-  "booking": null
+  "booking": {
+    "words": "Book a conversation",
+    "url": "https://calendly.com/desantis-oleg/exploratory-chat",
+    "hosts": ["calendly.com"],
+    "sourceParam": "utm_source",
+    "sources": { "wide": "v2-wide", "phone": "v2-phone" }
+  }
 }

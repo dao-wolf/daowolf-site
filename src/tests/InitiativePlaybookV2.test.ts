@@ -4,6 +4,7 @@ import * as path from "path"
 import * as crypto from "crypto"
 import * as cheerio from "cheerio"
 import fingerprints from "./fixtures/playbook-v2-sha256.json"
+import share from "../pages/initiative-playbook/_v2-share.json"
 
 // The page at /initiative-playbook/v2/: the delivered files, in the site's own layout, kept out of search.
 
@@ -12,6 +13,10 @@ const FOLDER = "initiative-playbook/v2"
 const MARKUP = path.join(
   process.cwd(),
   "src/pages/initiative-playbook/_v2-markup.html"
+)
+const SHARE = path.join(
+  process.cwd(),
+  "src/pages/initiative-playbook/_v2-share.json"
 )
 const sha256 = (data: Buffer) =>
   crypto.createHash("sha256").update(data).digest("hex")
@@ -28,7 +33,8 @@ const filesBelow = (dir: string, prefix = ""): string[] =>
 // The list names every delivered file. The page places the markup itself, and the page's own words come from
 // share.json, so neither is served from public/.
 const MARKUP_NAME = "markup.html"
-const NOT_SERVED = new Set([MARKUP_NAME, "share.json"])
+const SHARE_NAME = "share.json"
+const NOT_SERVED = new Set([MARKUP_NAME, SHARE_NAME])
 const listed: Record<string, string> = fingerprints
 const served = Object.keys(listed)
   .filter(name => !NOT_SERVED.has(name))
@@ -106,6 +112,57 @@ describe("Initiative Playbook v2 page (Build Verification)", () => {
         ($('meta[property="og:image:alt"]').attr("content") ?? "").length
       ).toBeGreaterThan(40)
     })
+
+    it("Then its link preview says what the delivered share file says", () => {
+      expect($("title").text()).toBe(share.title)
+      expect($('meta[name="description"]').attr("content")).toBe(
+        share.description
+      )
+      expect($('meta[property="og:title"]').attr("content")).toBe(share.title)
+      expect($('meta[property="og:description"]').attr("content")).toBe(
+        share.description
+      )
+      expect($('meta[property="og:image:alt"]').attr("content")).toBe(share.alt)
+      expect($('meta[name="twitter:image:alt"]').attr("content")).toBe(
+        share.alt
+      )
+    })
+  })
+
+  describe("Given the booking link", () => {
+    const links = JSON.parse(
+      fs.readFileSync(
+        path.join(process.cwd(), "public", FOLDER, "links.json"),
+        "utf8"
+      )
+    )
+
+    it("Then its address is https on the one host the file allows", () => {
+      const url = new URL(links.booking.url)
+      expect(url.protocol).toBe("https:")
+      expect(links.booking.hosts).toEqual([url.hostname])
+      expect(url.port).toBe("")
+      expect(url.username + url.password).toBe("")
+    })
+
+    it("Then the page has a wide and a phone place for it, both plain links that the script fills in", () => {
+      for (const id of ["book-wide", "book-phone"]) {
+        const place = $(`#${id}`)
+        expect(place.length, id).toBe(1)
+        expect(place.is("a"), id).toBe(true)
+        expect(place.text(), id).toBe("")
+      }
+    })
+
+    it("Then the page loads no frame, and no script, stylesheet or image from another site", () => {
+      expect($("iframe, frame, object, embed").length).toBe(0)
+      const loaded = $("script[src], link[href], img[src]")
+        .map((_, el) => $(el).attr("src") ?? $(el).attr("href") ?? "")
+        .get()
+        .filter(address => /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(address))
+        .filter(address => !address.startsWith("https://daowolf.com/"))
+      expect(loaded).toEqual([])
+    })
   })
 
   describe("Given the sitemap", () => {
@@ -145,6 +202,19 @@ describe("Initiative Playbook v2 page (Build Verification)", () => {
 
     it("Then the markup's SHA-256 matches the list", () => {
       expect(sha256(fs.readFileSync(MARKUP))).toBe(listed[MARKUP_NAME])
+    })
+
+    it("Then the share file's SHA-256 matches the list", () => {
+      expect(sha256(fs.readFileSync(SHARE))).toBe(listed[SHARE_NAME])
+    })
+
+    it("Then the old shape switch and its script are gone", () => {
+      expect(listed["ui/loop-shape.js"]).toBeUndefined()
+      expect(fs.existsSync(path.join(DIST, FOLDER, "ui/loop-shape.js"))).toBe(
+        false
+      )
+      const text = $("body").text()
+      expect(text).not.toMatch(/two shapes/i)
     })
 
     it("Then no delivered text file still holds a placeholder", () => {
